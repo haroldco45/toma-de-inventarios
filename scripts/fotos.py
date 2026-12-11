@@ -33,8 +33,8 @@ FOTOS = {
            "commons": ["supermarket aisle shelves", "grocery store shelves products"], "w": 800, "h": 600},
     "g3": {"unsplash": ["photo-1581783898377-1c85bf937427", "photo-1585435557343-3b092031a831"],
            "commons": ["hardware store interior shelves", "pharmacy shelves medicines", "hardware store tools aisle"], "w": 800, "h": 600},
-    "g4": {"unsplash": ["photo-1601598851547-4302969d0614", "photo-1556740758-90de374c12ad"],
-           "commons": ["barcode scanner warehouse worker", "handheld barcode scanner", "inventory count warehouse worker"], "w": 800, "h": 600},
+    "g4": {"unsplash": [], "primero": "commons",
+           "commons": ["handheld barcode scanner", "barcode scanner warehouse worker", "scanning barcode inventory", "barcode reader"], "w": 800, "h": 600},
 }
 
 
@@ -128,7 +128,7 @@ def vista_previa(foto):
         d.line([(x, 0), (x, H)], fill=(10, 34, 50, max(a, 70)))
     base = Image.alpha_composite(base.convert("RGBA"), capa)
     d = ImageDraw.Draw(base)
-    d.rounded_rectangle([60, 66, 420, 114], 24, fill=(245, 166, 35, 255))
+    d.rounded_rectangle([60, 66, 460, 114], 24, fill=(245, 166, 35, 255))
     d.text((84, 76), "SERVICIO PROFESIONAL", font=fuente(26), fill=(30, 20, 0))
     d.text((60, 146), "Toma de Inventarios", font=fuente(80), fill="white")
     d.text((60, 250), "Contamos tu inventario con escaner,", font=fuente(38, False), fill=(225, 238, 245))
@@ -154,7 +154,7 @@ def main():
             continue  # ya tiene una buena; para cambiarla, borra el archivo
         print("Foto", clave)
         ids = [i for i in c["unsplash"] if i not in usadas]
-        im, f = de_unsplash(ids, c["w"])
+        im, f = (None, None) if c.get("primero") == "commons" else de_unsplash(ids, c["w"])
         if im is None:
             im, f = de_commons(c["commons"], c["w"], int(c["h"] * 0.8))
         if im is None:
