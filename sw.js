@@ -1,5 +1,5 @@
 // Service worker de Toma de Inventarios: funciona sin internet dentro de la bodega.
-const CACHE = 'toma-inventarios-v1';
+const CACHE = 'toma-inventarios-v2';
 const BASE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));

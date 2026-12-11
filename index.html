@@ -275,7 +275,7 @@ const TX = {
   maestro:'Listado del sistema (maestro)',maestroNota:'El listado de productos del negocio con la cantidad que dice su sistema. Con él la app calcula faltantes y sobrantes. Sin él, igual puedes contar.',
   cargarCSV:'Cargar archivo (CSV de Excel)',pegar:'Pegar desde Excel',plantilla:'Descargar plantilla',refs:'referencias',
   pegarNota:'Copia en Excel las columnas Código, Descripción, Cantidad del sistema y Costo, y pégalas aquí.',
-  cargar:'Cargar',maestroOk:'referencias cargadas',maestroErr:'No encontré productos. Revisa que la primera columna sea el código.',borrarMaestro:'Quitar listado',
+  cargar:'Cargar',maestroOk:'referencias cargadas',maestroErr:'No encontré productos. Revisa que la primera columna sea el código.',codDanado:'Los códigos vienen dañados',codDanadoNota:'Excel convirtió los códigos de barras en números como 7,70201E+12 y así no se pueden comparar. En Excel selecciona la columna del código, ponle formato Texto, vuelve a escribir o pegar los códigos y carga otra vez el listado.',listo:'Entendido',borrarMaestro:'Quitar listado',
   sinToma:'No hay toma activa. Crea una en Tomas.',irTomas:'Ir a Tomas',
   zona:'Zona',agregarZona:'Agregar zona',nombreZona:'Nombre de la zona',ronda:'Conteo',ronda1:'Primer conteo',ronda2:'Reconteo',contador:'Contador',
   escanearCam:'Escanear con la cámara',lectorNota:'Pistola lectora o código a mano: escribe y oprime Enter. También puedes buscar por nombre.',
@@ -327,7 +327,7 @@ const TX = {
   maestro:'System list (master)',maestroNota:'The business product list with the quantity their system shows. With it the app works out shortages and overages. Without it you can still count.',
   cargarCSV:'Load file (Excel CSV)',pegar:'Paste from Excel',plantilla:'Download template',refs:'items',
   pegarNota:'Copy the Code, Description, System quantity and Cost columns in Excel and paste them here.',
-  cargar:'Load',maestroOk:'items loaded',maestroErr:'No products found. Check that the first column is the code.',borrarMaestro:'Remove list',
+  cargar:'Load',maestroOk:'items loaded',maestroErr:'No products found. Check that the first column is the code.',codDanado:'The codes are damaged',codDanadoNota:'Excel turned the barcodes into numbers like 7.70201E+12, so they cannot be matched. In Excel set the code column to Text format, paste the codes again and reload the list.',listo:'Got it',borrarMaestro:'Remove list',
   sinToma:'No active count. Create one in Counts.',irTomas:'Go to Counts',
   zona:'Zone',agregarZona:'Add zone',nombreZona:'Zone name',ronda:'Round',ronda1:'First count',ronda2:'Recount',contador:'Counter',
   escanearCam:'Scan with the camera',lectorNota:'Handheld scanner or typed code: type and press Enter. You can also search by name.',
@@ -622,11 +622,13 @@ function cargarMaestro(id, txt){
     filas = filas.slice(1);
   }
   const m = new Map();
-  filas.forEach(r=>{ const cod=(r[iC]||'').replace(/\s/g,''); if(!cod) return;
+  filas.forEach(r=>{ const cod=(r[iC]||'').replace(/\s/g,'').replace(/^="?|"$/g,''); if(!cod) return;
     const prev = m.get(cod);
     const item = {cod, desc:r[iD]||'', teo:num(r[iQ]), costo:num(r[iK])};
     if(prev){ prev.teo += item.teo; } else m.set(cod,item); });
   if(!m.size){ toast(t('maestroErr')); return; }
+  // Excel daña los códigos largos si la columna no está como Texto (7,70201E+12)
+  if([...m.keys()].some(c=>/e\+\d+$/i.test(c))){ modal(`<h2>${t('codDanado')}</h2><p class="nota">${t('codDanadoNota')}</p><div class="acciones"><button class="btn" onclick="cerrarModal()">${t('listo')}</button></div>`); return; }
   tm.maestro = [...m.values()];
   // Las lecturas sin descripción toman la del listado
   const dic = new Map(tm.maestro.map(x=>[x.cod,x.desc]));
@@ -878,12 +880,14 @@ function detalle(tm, cod){
   $('dOk').onclick = () => { const d=$('dD').value.trim(); tm.conteos.forEach(c=>{ if(c.cod===cod) c.desc=d; }); if(m){ m.desc=d||m.desc; if($('dK')) m.costo=num($('dK').value); } guardar(); cerrarModal(); render(); };
   $('dRec').onclick = () => { cerrarModal(); RONDA=2; irA('contar'); setTimeout(()=>{ const l=$('lCod'); if(l){ l.value=cod; $('lCant').focus(); $('lCant').select(); } },350); };
 }
-const csvCelda = v => { v=String(v==null?'':v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+const csvCelda = v => { v=String(v==null?'':v); if(/^="\d+"$/.test(v)) return v; return /[;,"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+// Código como texto para que Excel no lo vuelva 7,70201E+12
+const codTexto = c => /^\d{6,}$/.test(String(c)) ? '="'+c+'"' : c;
 const decCO = v => String(Math.round((v||0)*100)/100).replace('.',',');
 function exportarCSV(tm){
   const s = resumen(tm);
   const enc = ['Codigo','Descripcion','Cantidad sistema','Primer conteo','Reconteo','Cantidad final','Diferencia','Costo unitario','Valor diferencia','Zonas','Estado'];
-  const filas = s.filas.sort((a,b)=>(a.desc||a.cod).localeCompare(b.desc||b.cod)).map(r=>[r.cod, r.desc, decCO(r.teo), decCO(r.c1), r.has2?decCO(r.c2):'', decCO(r.final), decCO(r.dif), decCO(r.costo), decCO(r.vdif), [...r.zonas].join(' / '),
+  const filas = s.filas.sort((a,b)=>(a.desc||a.cod).localeCompare(b.desc||b.cod)).map(r=>[codTexto(r.cod), r.desc, decCO(r.teo), decCO(r.c1), r.has2?decCO(r.c2):'', decCO(r.final), decCO(r.dif), decCO(r.costo), decCO(r.vdif), [...r.zonas].join(' / '),
     !s.hayM?'Contado':!r.enM?'No esta en el listado':!r.contado?'Sin contar':r.dif===0?'Cuadra':r.dif<0?'Faltante':'Sobrante']);
   const txt = '﻿'+[enc,...filas].map(f=>f.map(csvCelda).join(';')).join('\r\n');
   descargar(`inventario-${slug(tm.cliente)}-${hoyCO()}.csv`, txt, 'text/csv;charset=utf-8');
