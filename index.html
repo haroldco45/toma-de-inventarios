@@ -289,7 +289,7 @@ const TX = {
   todos:'Todos',conDif:'Con diferencia',faltantes:'Faltantes',sobrantes:'Sobrantes',sinContar:'Sin contar',fueraMaestro:'No están en el listado',
   buscar:'Buscar código o producto…',refsContadas:'Referencias contadas',unidades:'Unidades contadas',exactitud:'Exactitud',
   valFalt:'Faltante a costo',valSobr:'Sobrante a costo',neto:'Diferencia neta',avance:'Avance del conteo',exactNota:'referencias del listado que cuadran exacto',delMaestro:'del listado',
-  exportar:'Archivo para Excel (CSV)',acta:'Acta para imprimir o PDF',resumenWA:'Resumen por WhatsApp',compartirConteo:'Compartir mi conteo',unirConteo:'Unir conteo de otro celular',
+  exportar:'Archivo de Excel',acta:'Acta para imprimir o PDF',resumenWA:'Resumen por WhatsApp',compartirConteo:'Compartir mi conteo',unirConteo:'Unir conteo de otro celular',
   irRecontar:'Recontar las diferencias',sinMaestroRes:'Esta toma no tiene listado del sistema: se muestra solo lo contado.',
   detalle:'Detalle',descripcion:'Descripción',costo:'Costo unitario',lecturasDe:'Lecturas de este producto',ninguno:'Ninguno',
   unidOk:'Conteos unidos',nuevas:'lecturas nuevas',archivoMal:'Ese archivo no es un conteo de esta app.',otraToma:'Ese conteo es de otra toma. ¿Unirlo igual a la toma activa?',
@@ -341,7 +341,7 @@ const TX = {
   todos:'All',conDif:'With difference',faltantes:'Shortages',sobrantes:'Overages',sinContar:'Not counted',fueraMaestro:'Not in the list',
   buscar:'Search code or product…',refsContadas:'Items counted',unidades:'Units counted',exactitud:'Accuracy',
   valFalt:'Shortage at cost',valSobr:'Overage at cost',neto:'Net difference',avance:'Count progress',exactNota:'list items that match exactly',delMaestro:'of the list',
-  exportar:'Excel file (CSV)',acta:'Report to print or PDF',resumenWA:'Summary on WhatsApp',compartirConteo:'Share my count',unirConteo:'Merge count from another phone',
+  exportar:'Excel file',acta:'Report to print or PDF',resumenWA:'Summary on WhatsApp',compartirConteo:'Share my count',unirConteo:'Merge count from another phone',
   irRecontar:'Recount the differences',sinMaestroRes:'This count has no system list: only counted items are shown.',
   detalle:'Detail',descripcion:'Description',costo:'Unit cost',lecturasDe:'Scans of this product',ninguno:'None',
   unidOk:'Counts merged',nuevas:'new scans',archivoMal:'That file is not a count from this app.',otraToma:'That count belongs to another job. Merge it into the active one anyway?',
@@ -884,13 +884,55 @@ const csvCelda = v => { v=String(v==null?'':v); if(/^="\d+"$/.test(v)) return v;
 // Código como texto para que Excel no lo vuelva 7,70201E+12
 const codTexto = c => /^\d{6,}$/.test(String(c)) ? '="'+c+'"' : c;
 const decCO = v => String(Math.round((v||0)*100)/100).replace('.',',');
+/* ---------- Archivo de Excel (.xlsx) hecho en el celular, sin librerías ---------- */
+const CRC_T = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c = CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zip(archivos){ // archivos: [[nombre, texto]] sin compresión
+  const enc=new TextEncoder(), partes=[], central=[]; let off=0;
+  const u16=v=>[v&255,(v>>>8)&255], u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+  archivos.forEach(([nombre,texto])=>{
+    const n=enc.encode(nombre), d=enc.encode(texto), c=crc32(d);
+    const loc=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0)]);
+    partes.push(loc,n,d);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]), n);
+    off += loc.length+n.length+d.length;
+  });
+  const tamC = central.reduce((a,x)=>a+x.length,0);
+  const fin=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(archivos.length),...u16(archivos.length),...u32(tamC),...u32(off),...u16(0)]);
+  return new Blob([...partes,...central,fin],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xesc = v => String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function colL(i){ let s=''; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+// hojas: [{nombre, filas:[[celda]], anchos:[n]}]; celda = número | texto | {v, s} (s: 1 negrita, 2 pesos, 3 título)
+function xlsx(hojas){
+  const celda=(v,r,c)=>{ const ref=colL(c)+(r+1); let st=0; if(v && typeof v==='object'){ st=v.s||0; v=v.v; }
+    if(typeof v==='number' && isFinite(v)) return `<c r="${ref}"${st?` s="${st}"`:''}><v>${v}</v></c>`;
+    if(v===''||v==null) return '';
+    return `<c r="${ref}" t="inlineStr"${st?` s="${st}"`:''}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`; };
+  const hoja=h=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${h.fijar?`<pane ySplit="${h.fijar}" topLeftCell="A${h.fijar+1}" activePane="bottomLeft" state="frozen"/>`:''}</sheetView></sheetViews><cols>${(h.anchos||[]).map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${h.filas.map((f,r)=>`<row r="${r+1}">${f.map((v,c)=>celda(v,r,c)).join('')}</row>`).join('')}</sheetData>${h.filtro?`<autoFilter ref="${h.filtro}"/>`:''}</worksheet>`;
+  const arch=[
+    ['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${hojas.map((h,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${hojas.map((h,i)=>`<sheet name="${xesc(h.nombre)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${hojas.some(h=>h.filtro)?`<definedNames>${hojas.map((h,i)=>h.filtro?`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xesc(h.nombre)}'!$${h.filtro.replace(':',':$').replace(/([A-Z]+)(\d+)/g,'$1$$$2')}</definedName>`:'').join('')}</definedNames>`:''}</workbook>`],
+    ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((h,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${hojas.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0;[Red]-&quot;$&quot;#,##0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0E2F44"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...hojas.map((h,i)=>[`xl/worksheets/sheet${i+1}.xml`, hoja(h)])
+  ];
+  return zip(arch);
+}
 function exportarCSV(tm){
   const s = resumen(tm);
-  const enc = ['Codigo','Descripcion','Cantidad sistema','Primer conteo','Reconteo','Cantidad final','Diferencia','Costo unitario','Valor diferencia','Zonas','Estado'];
-  const filas = s.filas.sort((a,b)=>(a.desc||a.cod).localeCompare(b.desc||b.cod)).map(r=>[codTexto(r.cod), r.desc, decCO(r.teo), decCO(r.c1), r.has2?decCO(r.c2):'', decCO(r.final), decCO(r.dif), decCO(r.costo), decCO(r.vdif), [...r.zonas].join(' / '),
-    !s.hayM?'Contado':!r.enM?'No esta en el listado':!r.contado?'Sin contar':r.dif===0?'Cuadra':r.dif<0?'Faltante':'Sobrante']);
-  const txt = '﻿'+[enc,...filas].map(f=>f.map(csvCelda).join(';')).join('\r\n');
-  descargar(`inventario-${slug(tm.cliente)}-${hoyCO()}.csv`, txt, 'text/csv;charset=utf-8');
+  const enc = ['Código','Descripción','Cantidad sistema','Primer conteo','Reconteo','Cantidad final','Diferencia','Costo unitario','Valor diferencia','Zonas','Estado'].map(v=>({v,s:1}));
+  const r2 = v => Math.round((v||0)*100)/100;
+  const filas = [...s.filas].sort((a,b)=>(a.desc||a.cod).localeCompare(b.desc||b.cod)).map(r=>[String(r.cod), r.desc||'', r2(r.teo), r2(r.c1), r.has2?r2(r.c2):'', r2(r.final), r2(r.dif), {v:r2(r.costo),s:2}, {v:r2(r.vdif),s:2}, [...r.zonas].join(' / '),
+    !s.hayM?'Contado':!r.enM?'No está en el listado':!r.contado?'Sin contar':r.dif===0?'Cuadra':r.dif<0?'Faltante':'Sobrante']);
+  const datos = {nombre:'Inventario', filas:[enc,...filas], anchos:[17,34,15,13,11,14,11,14,16,24,20], fijar:1, filtro:`A1:K${filas.length+1}`};
+  const res = [[{v:'Toma de inventario',s:3}],['Negocio',tm.cliente],['NIT',tm.nit||''],['Dirección',tm.dir||''],['Fecha',fechaLarga(Date.now())+' · '+horaCO(Date.now())+' (hora Colombia)'],[],
+    ['Referencias contadas',s.contadas],['Unidades contadas',r2(s.unidades)],['Lecturas',s.lecturas]];
+  if(s.hayM) res.push(['Referencias en el listado',s.refsM],['Exactitud (%)',s.exact],['Avance (%)',s.avance],['Faltantes',s.falt.length],['Valor faltante a costo',{v:r2(s.vFalt),s:2}],['Sobrantes',s.sobr.length],['Valor sobrante a costo',{v:r2(s.vSobr),s:2}],['Diferencia neta',{v:r2(s.vFalt+s.vSobr),s:2}],['Sin contar',s.sinContar.length],['No están en el listado',s.fuera.length]);
+  res.push([],['Responsable del conteo',(D.cfg.contador||'')+' · '+(D.cfg.empresa||'')]);
+  const b = xlsx([datos,{nombre:'Resumen', filas:res, anchos:[28,50]}]);
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`inventario-${slug(tm.cliente)}-${hoyCO()}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 function textoResumen(tm){
   const s = resumen(tm);
