@@ -33,8 +33,8 @@ FOTOS = {
            "commons": ["supermarket aisle shelves", "grocery store shelves products"], "w": 800, "h": 600},
     "g3": {"unsplash": ["photo-1581783898377-1c85bf937427", "photo-1585435557343-3b092031a831"],
            "commons": ["hardware store interior shelves", "pharmacy shelves medicines", "hardware store tools aisle"], "w": 800, "h": 600},
-    "g4": {"unsplash": [], "primero": "commons",
-           "commons": ["handheld barcode scanner", "barcode scanner warehouse worker", "scanning barcode inventory", "barcode reader"], "w": 800, "h": 600},
+    "g4": {"unsplash": ["photo-1604719312566-8912e9227c6a", "photo-1578916171728-46686eac8d58", "photo-1534723452862-4c874018d66d"],
+           "commons": ["tienda de barrio Colombia", "corner shop shelves"], "w": 800, "h": 600},
 }
 
 
