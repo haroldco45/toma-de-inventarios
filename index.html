@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Toma de Inventarios — Conteo con escáner desde el celular</title>
+<meta name="description" content="Servicio de toma de inventarios: conteo con el escáner de la cámara, reconteo de diferencias, faltantes y sobrantes valorizados y acta firmada. Vibras Positivas HM.">
+<meta name="theme-color" content="#0E2F44">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vibras Positivas HM">
+<meta property="og:title" content="Toma de Inventarios — Conteo con escáner desde el celular">
+<meta property="og:description" content="Contamos tu inventario con escáner, recontamos las diferencias y te entregamos faltantes, sobrantes y acta firmada.">
+<meta property="og:url" content="https://toma-de-inventarios.netlify.app/">
+<meta property="og:image" content="https://toma-de-inventarios.netlify.app/og-inventarios.jpg">
+<meta property="og:image:secure_url" content="https://toma-de-inventarios.netlify.app/og-inventarios.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_CO">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://toma-de-inventarios.netlify.app/og-inventarios.jpg">
+<style>
+:root{
+  --azul:#0E2F44;--azul2:#16506e;--azul3:#1f7aa0;--ambar:#F5A623;--ambar2:#ffd27f;
+  --fondo:#eef2f4;--tarjeta:#fff;--texto:#18232a;--suave:#5f6f78;--borde:#dbe3e8;
+  --rojo:#c0392b;--verde:#1f8a5b;
+  --r:16px;--sombra:0 6px 22px rgba(14,47,68,.10);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fondo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;font-size:16px}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0}
+a{color:var(--azul2)}
+.oculto{display:none!important}
+
+/* ---------- Encabezado ---------- */
+.hero{position:relative;color:#fff;overflow:hidden;background:var(--azul)}
+.hero-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5;animation:kenburns 26s ease-in-out infinite alternate}
+@keyframes kenburns{from{transform:scale(1.08) translate(0,0)}to{transform:scale(1.2) translate(-2%,-2%)}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(14,47,68,.5),rgba(14,47,68,.96) 78%)}
+.hero-in{position:relative;z-index:1;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;max-width:980px;margin:0 auto}
+.barra{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.marca{font-weight:800;letter-spacing:.3px;font-size:13px;background:var(--ambar);color:#2a1a00;padding:4px 10px;border-radius:99px}
+.reloj{margin-left:auto;font-size:13px;opacity:.9;font-variant-numeric:tabular-nums}
+.chip-btn{background:rgba(255,255,255,.16);color:#fff;padding:6px 11px;border-radius:99px;font-size:13px;font-weight:600;backdrop-filter:blur(4px)}
+.chip-btn:active{transform:scale(.96)}
+h1{margin:14px 0 2px;font-size:26px;line-height:1.15}
+.sub{opacity:.88;font-size:14px;margin:0}
+.hoy{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.kpi{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px;backdrop-filter:blur(6px);min-width:0}
+.kpi b{display:block;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi span{font-size:11px;opacity:.85;text-transform:uppercase;letter-spacing:.4px}
+.kpi.ambar b{color:var(--ambar2)}
+@media(max-width:560px){.hoy{grid-template-columns:repeat(2,1fr)}h1{font-size:22px}}
+.alertas{display:flex;gap:8px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
+.alertas::-webkit-scrollbar{display:none}
+.alerta{flex:none;background:rgba(245,166,35,.95);color:#2a1a00;font-size:13px;font-weight:600;padding:7px 12px;border-radius:99px;animation:latido 2.4s ease-in-out infinite;cursor:pointer}
+.alerta.roja{background:#ffd9d3;color:#7a1d12}
+.alerta.verde{background:#d7f3e5;color:#0d5234;animation:none}
+@keyframes latido{50%{transform:scale(1.03)}}
+
+/* ---------- Contenido ---------- */
+main{max-width:980px;margin:0 auto;padding:14px}
+.vista{animation:entrar .28s ease}
+@keyframes entrar{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--tarjeta);border-radius:var(--r);box-shadow:var(--sombra);padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:18px}
+.card h3{margin:14px 0 8px;font-size:15px}
+.fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fila>*{min-width:0}
+.crece{flex:1}
+.input,select.input,textarea.input{width:100%;padding:12px 13px;border:1.5px solid var(--borde);border-radius:12px;background:#fff;outline:none;transition:border .2s}
+.input:focus{border-color:var(--azul3)}
+textarea.input{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
+label.lb{display:block;font-size:13px;font-weight:600;color:var(--suave);margin:10px 0 4px}
+.btn{background:var(--azul);color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;transition:transform .1s,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn.sec{background:#e4eef3;color:var(--azul)}
+.btn.ambar{background:var(--ambar);color:#2a1a00}
+.btn.rojo{background:#fbe3df;color:var(--rojo)}
+.btn.wa{background:#1f9d55;color:#fff}
+.btn.mini{padding:8px 12px;font-size:14px;border-radius:10px}
+.btn.grande{padding:18px;font-size:18px;border-radius:16px}
+.btn.full{width:100%}
+.btn[disabled]{opacity:.45}
+.nota{font-size:13px;color:var(--suave)}
+.vacio{text-align:center;color:var(--suave);padding:22px 8px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:#e4eef3;color:var(--azul)}
+.pill.ok{background:#d7f3e5;color:#0d5234}
+.pill.falta{background:#fbe3df;color:var(--rojo)}
+.pill.sobra{background:#fff1d6;color:#8a5a00}
+.pill.nuevo{background:#ece4f7;color:#5b2f91}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 13px;border-radius:99px;background:#fff;border:1.5px solid var(--borde);font-size:14px;font-weight:600;color:var(--suave)}
+.chip.on{background:var(--azul);border-color:var(--azul);color:#fff}
+
+/* ---------- Servicio ---------- */
+.galeria{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:700px){.galeria{grid-template-columns:repeat(2,1fr)}}
+.gfoto{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:4/3;background:linear-gradient(135deg,var(--azul2),var(--azul))}
+.gfoto img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 6s ease}
+.gfoto:hover img{transform:scale(1.08)}
+.gfoto span{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;color:#fff;font-weight:700;font-size:14px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.incluye{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.inc{background:#f4f8fa;border-left:4px solid var(--ambar);border-radius:10px;padding:10px 12px}
+.inc b{display:block;margin-bottom:2px}
+.inc span{font-size:13px;color:var(--suave)}
+.cotiza{font-size:30px;font-weight:800;color:var(--azul);font-variant-numeric:tabular-nums}
+.pasos{margin:6px 0 0;padding-left:20px}
+.pasos li{margin:5px 0}
+
+/* ---------- Listas ---------- */
+.item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--borde)}
+.item:last-child{border-bottom:0}
+.item .t{font-weight:600;overflow-wrap:anywhere}
+.item .s{font-size:13px;color:var(--suave)}
+.item .v{margin-left:auto;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clic{cursor:pointer}
+.clic:active{background:#f6f9fa}
+.resumen{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.res{background:#f4f8fa;border-radius:12px;padding:12px}
+.res span{font-size:12px;color:var(--suave);text-transform:uppercase;letter-spacing:.3px}
+.res b{display:block;font-size:20px;margin-top:3px;font-variant-numeric:tabular-nums}
+.res.verde{background:#dff3e9}.res.verde b{color:var(--verde)}
+.res.ambar{background:#fff1d6}.res.ambar b{color:#8a5a00}
+.res.rojo{background:#fbe3df}.res.rojo b{color:var(--rojo)}
+.anillo{--p:0;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--verde) calc(var(--p)*1%),#e4eef3 0);transition:--p 1s}
+.anillo div{width:92px;height:92px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px;font-weight:800;color:var(--azul)}
+.avance{height:12px;border-radius:99px;background:#e4eef3;overflow:hidden}
+.avance div{height:100%;background:linear-gradient(90deg,var(--azul3),var(--verde));transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.tomacard{border:2px solid transparent}
+.tomacard.activa{border-color:var(--ambar)}
+.lector{display:flex;gap:8px}
+.lector .input{font-size:18px;font-weight:700}
+.cant-in{width:90px;text-align:center;font-weight:800}
+.sug{border:1.5px solid var(--borde);border-radius:12px;margin-top:6px;max-height:240px;overflow:auto;background:#fff}
+.sug div{padding:10px 12px;border-bottom:1px solid var(--borde);cursor:pointer}
+.sug div:last-child{border-bottom:0}
+.sug small{color:var(--suave);display:block}
+.flash{animation:flash .6s ease}
+@keyframes flash{from{background:#fff3cf}}
+
+/* ---------- Navegación ---------- */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--borde);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;gap:4px;box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+nav.tabs button{flex:1;background:none;padding:12px 2px;border-radius:12px;font-size:13px;font-weight:700;color:var(--suave);position:relative}
+nav.tabs button.on{background:var(--azul);color:#fff}
+nav.tabs .badge{position:absolute;top:3px;right:6px;background:var(--rojo);color:#fff;font-size:10px;min-width:17px;height:17px;border-radius:99px;display:grid;place-items:center;padding:0 4px}
+
+/* ---------- Modales ---------- */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(8,22,32,.6);display:flex;align-items:flex-end;justify-content:center;animation:fondo .2s}
+@keyframes fondo{from{opacity:0}}
+.modal .caja{background:#fff;width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:subir .25s ease}
+@keyframes subir{from{transform:translateY(30px);opacity:0}}
+@media(min-width:700px){.modal{align-items:center}.modal .caja{border-radius:22px}}
+.modal h2{margin:0 0 12px;font-size:20px}
+.acciones{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.acciones .btn{flex:1 1 150px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+
+/* ---------- Escáner ---------- */
+.marco{position:relative;border-radius:16px;overflow:hidden;background:#000}
+video.scan{width:100%;display:block;max-height:46vh;object-fit:cover}
+.marco::before{content:"";position:absolute;left:10%;right:10%;top:22%;bottom:22%;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none}
+.marco::after{content:"";position:absolute;left:14%;right:14%;top:50%;height:2px;background:#ff3b30;box-shadow:0 0 10px #ff3b30;animation:laser 1.6s ease-in-out infinite}
+@keyframes laser{50%{transform:translateY(-38px)}}
+.marco.ok::before{border-color:#3ddc84}
+.ultimo{margin-top:10px;padding:12px;border-radius:14px;background:#f4f8fa;min-height:70px}
+.ultimo .n{font-weight:800;font-size:17px}
+.ultimo .c{font-size:13px;color:var(--suave)}
+.ultimo .tot{float:right;font-size:28px;font-weight:800;color:var(--azul);font-variant-numeric:tabular-nums}
+.contador{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:14px;color:var(--suave)}
+.contador b{font-size:20px;color:var(--texto)}
+.pregunta{margin-top:10px;padding:12px;border-radius:14px;background:#fff7e6;border:2px solid var(--ambar)}
+.pregunta input{font-size:26px;text-align:center;font-weight:800}
+
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#18232a;color:#fff;padding:12px 18px;border-radius:12px;z-index:80;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:subir .25s;max-width:90vw;text-align:center}
+.pie{text-align:center;font-size:13px;color:var(--suave);padding:10px 0 20px}
+.pie a{font-weight:700}
+.bienvenida{background:linear-gradient(135deg,#fff7e6,#fff);border:1.5px dashed var(--ambar)}
+.tabla{width:100%;border-collapse:collapse;font-size:14px}
+.tabla td,.tabla th{padding:8px 6px;border-bottom:1px solid var(--borde);text-align:left}
+.tabla td.n,.tabla th.n{text-align:right;font-variant-numeric:tabular-nums}
+#acta{display:none}
+@media print{
+  body{padding:0;background:#fff}
+  body.imprimiendo > *:not(#acta){display:none!important}
+  body.imprimiendo #acta{display:block;font-size:12px;color:#000}
+  #acta h1{font-size:20px;margin:0 0 4px;color:#000}
+  #acta .tabla td,#acta .tabla th{padding:4px;border-bottom:1px solid #999}
+  .firmas{display:flex;gap:40px;margin-top:50px}
+  .firmas div{flex:1;border-top:1px solid #000;padding-top:6px}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img class="hero-foto" id="heroFoto" alt="">
+  <div class="hero-in">
+    <div class="barra">
+      <span class="marca">TOMA DE INVENTARIOS</span>
+      <span class="reloj" id="reloj"></span>
+      <button class="chip-btn" id="btnActualizar" data-t="actualizar">Actualizar</button>
+      <button class="chip-btn" id="btnIdioma">EN</button>
+      <button class="chip-btn oculto" id="btnInstalar" data-t="instalar">Instalar</button>
+      <button class="chip-btn" id="btnAjustes" data-t="ajustes">Ajustes</button>
+    </div>
+    <h1 id="titulo">Toma de Inventarios</h1>
+    <p class="sub" id="fraseHoy"></p>
+    <div class="hoy">
+      <div class="kpi"><b id="kLect">0</b><span data-t="kLect">Lecturas hoy</span></div>
+      <div class="kpi ambar"><b id="kUnid">0</b><span data-t="kUnid">Unidades hoy</span></div>
+      <div class="kpi"><b id="kRefs">0</b><span data-t="kRefs">Referencias contadas</span></div>
+      <div class="kpi"><b id="kExac">—</b><span data-t="kExac">Exactitud</span></div>
+    </div>
+    <div class="alertas" id="alertas"></div>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<nav class="tabs" id="tabs">
+  <button data-v="inicio" class="on" data-t="tInicio">Servicio</button>
+  <button data-v="tomas" data-t="tTomas">Tomas</button>
+  <button data-v="contar" data-t="tContar">Contar</button>
+  <button data-v="resultados" data-t="tResultados">Resultados</button>
+</nav>
+
+<div id="modales"></div>
+<div id="acta"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Toma de Inventarios · Vibras Positivas HM
+   Servicio de conteo de inventarios en negocios: escáner con la cámara,
+   pistola lectora, zonas, reconteo, diferencias valorizadas y acta.
+   Todo queda guardado en el celular (IndexedDB). Hora real de Colombia.
+   ========================================================= */
+const APP_URL = 'https://toma-de-inventarios.netlify.app';
+const RAW = 'https://raw.githubusercontent.com/haroldco45/toma-de-inventarios/main/';
+const TZ = 'America/Bogota';
+const WA_HM = '3117700431';
+const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+
+/* ---------- Idiomas ---------- */
+const TX = {
+ es:{actualizar:'Actualizar',instalar:'Instalar',ajustes:'Ajustes',kLect:'Lecturas hoy',kUnid:'Unidades hoy',kRefs:'Referencias contadas',kExac:'Exactitud',
+  tInicio:'Servicio',tTomas:'Tomas',tContar:'Contar',tResultados:'Resultados',
+  fraseServ:'Contamos tu inventario con escáner y te entregamos la verdad de tu bodega.',
+  servTitulo:'Servicio de toma de inventarios',servTexto:'Vamos a tu negocio, contamos producto por producto con el escáner del celular, recontamos lo que no cuadra y te entregamos faltantes, sobrantes y el valor de la diferencia, con acta firmada y archivo para Excel.',
+  solicitar:'Solicitar toma de inventario',verEjemplo:'Ver una toma de ejemplo',
+  g1:'Bodegas y depósitos',g2:'Supermercados y tiendas',g3:'Ferreterías y droguerías',g4:'Conteo con escáner',
+  incluye:'Qué incluye',i1:'Conteo con escáner',i1d:'Código de barras con la cámara o pistola lectora, por zonas y por contador.',
+  i2:'Reconteo de diferencias',i2d:'Lo que no cuadra se vuelve a contar antes de cerrar.',
+  i3:'Faltantes y sobrantes',i3d:'Cantidad y valor a costo de cada diferencia, y exactitud del inventario.',
+  i4:'Acta y archivo',i4d:'Acta para firmar con el dueño y archivo para Excel listo para cargar en su sistema.',
+  i5:'Varios celulares a la vez',i5d:'Cada contador cuenta en su celular y al final se unen los conteos.',
+  i6:'Sin internet',i6d:'Funciona dentro de la bodega aunque no haya señal.',
+  comoTrabajamos:'Cómo trabajamos',p1:'Nos pasas el listado de productos de tu sistema (Excel) con la cantidad que dice el sistema.',p2:'Dividimos el negocio en zonas y contamos con escáner.',p3:'Recontamos todo lo que tiene diferencia.',p4:'Te entregamos el informe, el acta firmada y el archivo de ajuste.',
+  cotizador:'Cotiza tu toma',refsAprox:'Referencias aproximadas',unidAprox:'Unidades aproximadas',personas:'Personas contando',
+  tiempoEst:'Tiempo estimado',valorEst:'Valor estimado',horas:'horas',tarifaNota:'Valor según las tarifas de Ajustes. Se confirma al visitar el negocio.',
+  sinTarifa:'Pon tus tarifas en Ajustes para cotizar.',enviarCotiz:'Enviar cotización por WhatsApp',
+  tomas:'Tomas de inventario',nuevaToma:'Nueva toma',editarToma:'Editar toma',sinTomas:'Todavía no hay tomas. Crea la primera o mira el ejemplo.',
+  cliente:'Negocio / cliente',nit:'NIT o cédula',direccion:'Dirección y ciudad',contacto:'Persona que recibe',celContacto:'Celular de quien recibe',
+  tipo:'Tipo de toma',total:'Total',parcial:'Parcial',ciclico:'Cíclico',ciego:'Conteo ciego (al contar no se ve lo que dice el sistema)',
+  zonas:'Zonas (separadas por coma)',zonasDef:'Bodega, Mostrador, Vitrina',notas:'Notas',guardar:'Guardar',eliminar:'Eliminar',cancelar:'Cancelar',
+  activa:'Activa',usar:'Usar esta toma',abierta:'Abierta',cerrada:'Cerrada',cerrar:'Cerrar toma',reabrir:'Reabrir',
+  cerrarPreg:'¿Cerrar esta toma? Ya no se podrá contar en ella (puedes reabrirla).',eliminarPreg:'¿Eliminar esta toma con todos sus conteos?',
+  maestro:'Listado del sistema (maestro)',maestroNota:'El listado de productos del negocio con la cantidad que dice su sistema. Con él la app calcula faltantes y sobrantes. Sin él, igual puedes contar.',
+  cargarCSV:'Cargar archivo (CSV de Excel)',pegar:'Pegar desde Excel',plantilla:'Descargar plantilla',refs:'referencias',
+  pegarNota:'Copia en Excel las columnas Código, Descripción, Cantidad del sistema y Costo, y pégalas aquí.',
+  cargar:'Cargar',maestroOk:'referencias cargadas',maestroErr:'No encontré productos. Revisa que la primera columna sea el código.',borrarMaestro:'Quitar listado',
+  sinToma:'No hay toma activa. Crea una en Tomas.',irTomas:'Ir a Tomas',
+  zona:'Zona',agregarZona:'Agregar zona',nombreZona:'Nombre de la zona',ronda:'Conteo',ronda1:'Primer conteo',ronda2:'Reconteo',contador:'Contador',
+  escanearCam:'Escanear con la cámara',lectorNota:'Pistola lectora o código a mano: escribe y oprime Enter. También puedes buscar por nombre.',
+  codigoONombre:'Código o nombre del producto',cantidad:'Cantidad',sumar:'Sumar',ultimos:'Últimas lecturas',sinLecturas:'Todavía no hay lecturas en esta toma.',
+  deshacer:'Deshacer',editarLect:'Editar lectura',lectura:'lectura',lecturas:'lecturas',
+  pendRecontar:'Pendientes por recontar',sinPend:'No hay diferencias para recontar.',
+  apunta:'Apunta al código de barras',modoSumar:'Sumar por lectura',modoPreguntar:'Preguntar cantidad',terminar:'Terminar',porLectura:'Cada lectura suma',otra:'Otra',
+  enSesion:'Lecturas en esta sesión',cuantas:'¿Cuántas unidades?',agregar:'Agregar',saltar:'Saltar',
+  noCamara:'No se pudo abrir la cámara. Usa la pistola lectora o escribe el código.',cargandoLector:'Preparando el lector…',
+  nuevoCod:'No está en el listado',sinNombre:'Sin descripción',enSistema:'Sistema',contado:'Contado',diferencia:'Diferencia',valorDif:'Valor dif.',
+  todos:'Todos',conDif:'Con diferencia',faltantes:'Faltantes',sobrantes:'Sobrantes',sinContar:'Sin contar',fueraMaestro:'No están en el listado',
+  buscar:'Buscar código o producto…',refsContadas:'Referencias contadas',unidades:'Unidades contadas',exactitud:'Exactitud',
+  valFalt:'Faltante a costo',valSobr:'Sobrante a costo',neto:'Diferencia neta',avance:'Avance del conteo',exactNota:'referencias del listado que cuadran exacto',delMaestro:'del listado',
+  exportar:'Archivo para Excel (CSV)',acta:'Acta para imprimir o PDF',resumenWA:'Resumen por WhatsApp',compartirConteo:'Compartir mi conteo',unirConteo:'Unir conteo de otro celular',
+  irRecontar:'Recontar las diferencias',sinMaestroRes:'Esta toma no tiene listado del sistema: se muestra solo lo contado.',
+  detalle:'Detalle',descripcion:'Descripción',costo:'Costo unitario',lecturasDe:'Lecturas de este producto',ninguno:'Ninguno',
+  unidOk:'Conteos unidos',nuevas:'lecturas nuevas',archivoMal:'Ese archivo no es un conteo de esta app.',otraToma:'Ese conteo es de otra toma. ¿Unirlo igual a la toma activa?',
+  ajustesT:'Ajustes',empresa:'Quién presta el servicio',waEmpresa:'WhatsApp de quien presta el servicio',miNombre:'Mi nombre (contador en este celular)',
+  tarifas:'Tarifas para cotizar',tBase:'Valor base por visita',tHora:'Valor por hora de cada persona',velocidad:'Lecturas por hora de cada persona',
+  respaldo:'Respaldo',descargarResp:'Descargar respaldo',restaurar:'Restaurar respaldo',borrarTodo:'Borrar todo',borrarPreg:'¿Borrar todas las tomas y conteos? No se puede deshacer.',
+  recomendar:'Recomendar la app',acerca:'Hecha por Vibras Positivas HM',guardado:'Guardado',restaurado:'Respaldo restaurado',copiado:'Enlace copiado',
+  bienvenida:'Así se hace una toma',b1:'Crea la toma en Tomas con los datos del negocio.',b2:'Carga el listado del sistema (opcional pero recomendado).',b3:'Cuenta por zonas con el escáner o la pistola.',b4:'Revisa Resultados, reconta las diferencias y saca el acta.',
+  ejemplo:'(ejemplo)',ejemploOk:'Toma de ejemplo cargada',buenosDias:'Buenos días',buenasTardes:'Buenas tardes',buenasNoches:'Buenas noches',
+  alSinToma:'Sin toma activa',alDif:'con diferencia',alSin:'sin contar',alOk:'Todo cuadra',actualizado:'Actualizado',
+  actaTitulo:'Acta de toma de inventario',fecha:'Fecha',hora:'Hora',firmaNeg:'Recibe por el negocio',firmaCont:'Responsable del conteo',
+  solicitudMsg:'Hola, quiero una cotización para una toma de inventario en mi negocio.',instalada:'App instalada',de:'de'},
+ en:{actualizar:'Refresh',instalar:'Install',ajustes:'Settings',kLect:'Scans today',kUnid:'Units today',kRefs:'Items counted',kExac:'Accuracy',
+  tInicio:'Service',tTomas:'Counts',tContar:'Count',tResultados:'Results',
+  fraseServ:'We count your stock with a scanner and hand you the truth about your storeroom.',
+  servTitulo:'Inventory count service',servTexto:'We come to your business, count item by item with the phone scanner, recount whatever does not match and hand you shortages, overages and the value of the difference, with a signed report and an Excel file.',
+  solicitar:'Request an inventory count',verEjemplo:'See an example count',
+  g1:'Warehouses and storerooms',g2:'Supermarkets and shops',g3:'Hardware stores and pharmacies',g4:'Scanner counting',
+  incluye:'What is included',i1:'Scanner counting',i1d:'Barcodes with the camera or a handheld scanner, by zone and by counter.',
+  i2:'Recount of differences',i2d:'Whatever does not match is counted again before closing.',
+  i3:'Shortages and overages',i3d:'Quantity and cost value of each difference, plus stock accuracy.',
+  i4:'Report and file',i4d:'Report to sign with the owner and an Excel file ready to load into their system.',
+  i5:'Several phones at once',i5d:'Each counter uses their own phone and the counts are merged at the end.',
+  i6:'No internet needed',i6d:'Works inside the storeroom even without signal.',
+  comoTrabajamos:'How we work',p1:'You send us your system product list (Excel) with the system quantity.',p2:'We split the business into zones and count with scanners.',p3:'We recount everything with a difference.',p4:'We deliver the report, the signed record and the adjustment file.',
+  cotizador:'Quote your count',refsAprox:'Approximate items (SKUs)',unidAprox:'Approximate units',personas:'People counting',
+  tiempoEst:'Estimated time',valorEst:'Estimated price',horas:'hours',tarifaNota:'Price based on the rates in Settings. Confirmed after visiting the business.',
+  sinTarifa:'Set your rates in Settings to quote.',enviarCotiz:'Send quote on WhatsApp',
+  tomas:'Inventory counts',nuevaToma:'New count',editarToma:'Edit count',sinTomas:'No counts yet. Create the first one or see the example.',
+  cliente:'Business / client',nit:'Tax ID',direccion:'Address and city',contacto:'Person receiving',celContacto:'Their mobile',
+  tipo:'Count type',total:'Full',parcial:'Partial',ciclico:'Cycle',ciego:'Blind count (system quantity hidden while counting)',
+  zonas:'Zones (comma separated)',zonasDef:'Storeroom, Counter, Showcase',notas:'Notes',guardar:'Save',eliminar:'Delete',cancelar:'Cancel',
+  activa:'Active',usar:'Use this count',abierta:'Open',cerrada:'Closed',cerrar:'Close count',reabrir:'Reopen',
+  cerrarPreg:'Close this count? No more counting in it (you can reopen it).',eliminarPreg:'Delete this count with all its scans?',
+  maestro:'System list (master)',maestroNota:'The business product list with the quantity their system shows. With it the app works out shortages and overages. Without it you can still count.',
+  cargarCSV:'Load file (Excel CSV)',pegar:'Paste from Excel',plantilla:'Download template',refs:'items',
+  pegarNota:'Copy the Code, Description, System quantity and Cost columns in Excel and paste them here.',
+  cargar:'Load',maestroOk:'items loaded',maestroErr:'No products found. Check that the first column is the code.',borrarMaestro:'Remove list',
+  sinToma:'No active count. Create one in Counts.',irTomas:'Go to Counts',
+  zona:'Zone',agregarZona:'Add zone',nombreZona:'Zone name',ronda:'Round',ronda1:'First count',ronda2:'Recount',contador:'Counter',
+  escanearCam:'Scan with the camera',lectorNota:'Handheld scanner or typed code: type and press Enter. You can also search by name.',
+  codigoONombre:'Product code or name',cantidad:'Quantity',sumar:'Add',ultimos:'Latest scans',sinLecturas:'No scans in this count yet.',
+  deshacer:'Undo',editarLect:'Edit scan',lectura:'scan',lecturas:'scans',
+  pendRecontar:'Pending recount',sinPend:'No differences to recount.',
+  apunta:'Point at the barcode',modoSumar:'Add per scan',modoPreguntar:'Ask quantity',terminar:'Finish',porLectura:'Each scan adds',otra:'Other',
+  enSesion:'Scans this session',cuantas:'How many units?',agregar:'Add',saltar:'Skip',
+  noCamara:'Could not open the camera. Use a handheld scanner or type the code.',cargandoLector:'Getting the reader ready…',
+  nuevoCod:'Not in the list',sinNombre:'No description',enSistema:'System',contado:'Counted',diferencia:'Difference',valorDif:'Diff. value',
+  todos:'All',conDif:'With difference',faltantes:'Shortages',sobrantes:'Overages',sinContar:'Not counted',fueraMaestro:'Not in the list',
+  buscar:'Search code or product…',refsContadas:'Items counted',unidades:'Units counted',exactitud:'Accuracy',
+  valFalt:'Shortage at cost',valSobr:'Overage at cost',neto:'Net difference',avance:'Count progress',exactNota:'list items that match exactly',delMaestro:'of the list',
+  exportar:'Excel file (CSV)',acta:'Report to print or PDF',resumenWA:'Summary on WhatsApp',compartirConteo:'Share my count',unirConteo:'Merge count from another phone',
+  irRecontar:'Recount the differences',sinMaestroRes:'This count has no system list: only counted items are shown.',
+  detalle:'Detail',descripcion:'Description',costo:'Unit cost',lecturasDe:'Scans of this product',ninguno:'None',
+  unidOk:'Counts merged',nuevas:'new scans',archivoMal:'That file is not a count from this app.',otraToma:'That count belongs to another job. Merge it into the active one anyway?',
+  ajustesT:'Settings',empresa:'Service provider',waEmpresa:'Service provider WhatsApp',miNombre:'My name (counter on this phone)',
+  tarifas:'Rates for quotes',tBase:'Base price per visit',tHora:'Price per person-hour',velocidad:'Scans per hour per person',
+  respaldo:'Backup',descargarResp:'Download backup',restaurar:'Restore backup',borrarTodo:'Delete everything',borrarPreg:'Delete all counts and scans? This cannot be undone.',
+  recomendar:'Recommend the app',acerca:'Made by Vibras Positivas HM',guardado:'Saved',restaurado:'Backup restored',copiado:'Link copied',
+  bienvenida:'How a count works',b1:'Create the count in Counts with the business details.',b2:'Load the system list (optional but recommended).',b3:'Count by zones with the camera or a handheld scanner.',b4:'Check Results, recount differences and print the report.',
+  ejemplo:'(example)',ejemploOk:'Example count loaded',buenosDias:'Good morning',buenasTardes:'Good afternoon',buenasNoches:'Good evening',
+  alSinToma:'No active count',alDif:'with difference',alSin:'not counted',alOk:'Everything matches',actualizado:'Refreshed',
+  actaTitulo:'Inventory count report',fecha:'Date',hora:'Time',firmaNeg:'Received for the business',firmaCont:'Count supervisor',
+  solicitudMsg:'Hello, I would like a quote for an inventory count at my business.',instalada:'App installed',de:'of'}
+};
+let LANG = localStorage.getItem('ti-lang') || ((navigator.language||'es').startsWith('en')?'en':'es');
+const t = k => (TX[LANG]&&TX[LANG][k]) || TX.es[k] || k;
+
+/* ---------- Utilidades ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const n0 = v => new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(v||0);
+const $$ = v => (v<0?'-':'')+'$'+new Intl.NumberFormat('es-CO',{maximumFractionDigits:0}).format(Math.abs(Math.round(v||0)));
+// Entiende números como los escribe Excel en Colombia: 1.000 · 1.000,50 · 2300 · 2,5
+const num = s => { if(typeof s==='number') return s; s=String(s||'').trim().replace(/\$|\s/g,''); if(!s) return 0;
+  const coma=s.lastIndexOf(','), punto=s.lastIndexOf('.');
+  if(coma>=0 && punto>=0) s = coma>punto ? s.replace(/\./g,'').replace(',','.') : s.replace(/,/g,'');
+  else if(punto>=0 && /^-?\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,'');
+  else if(coma>=0) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g,'') : s.replace(',','.');
+  const v=parseFloat(s); return isNaN(v)?0:v; };
+const partesCO = (d=new Date()) => Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(d).map(p=>[p.type,p.value]));
+const diaCO = ts => { const p=partesCO(new Date(ts)); return `${p.year}-${p.month}-${p.day}`; };
+const hoyCO = () => diaCO(Date.now());
+const fechaLarga = ts => new Date(ts).toLocaleDateString(LANG==='en'?'en-US':'es-CO',{timeZone:TZ,weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const fechaCorta = ts => new Date(ts).toLocaleDateString(LANG==='en'?'en-US':'es-CO',{timeZone:TZ,day:'numeric',month:'short',year:'numeric'});
+const horaCO = ts => new Date(ts).toLocaleTimeString(LANG==='en'?'en-US':'es-CO',{timeZone:TZ,hour:'numeric',minute:'2-digit'});
+const telCO = s => { s=String(s||'').replace(/\D/g,''); return s.length===10?'57'+s:s; };
+function toast(msg){ const d=document.createElement('div'); d.className='toast'; d.textContent=msg; document.body.appendChild(d); setTimeout(()=>d.remove(),2300); }
+function descargar(nombre, contenido, tipo){ const b=new Blob([contenido],{type:tipo}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+const slug = s => String(s||'toma').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,40)||'toma';
+
+/* Fotos: primero la copia del robot en GitHub (raw), si falla la local del sitio */
+function foto(img, nombre){ img.onerror = () => { img.onerror = () => { img.style.visibility='hidden'; }; img.src = nombre; }; img.src = RAW + nombre; }
+
+/* ---------- Datos (IndexedDB) ---------- */
+let D = { cfg:{empresa:'Vibras Positivas HM', wa:WA_HM, contador:'', base:0, hora:0, vel:600, porLectura:1, modo:'sumar'}, tomas:[], activa:'' };
+let db;
+function abrirDB(){ return new Promise((ok,mal)=>{ const r=indexedDB.open('toma-inventarios',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>{db=r.result;ok();}; r.onerror=()=>mal(r.error); }); }
+function leerDB(){ return new Promise(ok=>{ try{ const q=db.transaction('kv').objectStore('kv').get('datos'); q.onsuccess=()=>ok(q.result); q.onerror=()=>ok(null);}catch(e){ok(null);} }); }
+let guardarT=null;
+function guardar(){ clearTimeout(guardarT); guardarT=setTimeout(()=>{ try{ db.transaction('kv','readwrite').objectStore('kv').put(D,'datos'); }catch(e){ try{localStorage.setItem('ti-datos',JSON.stringify(D));}catch(_){} } },150); }
+
+const toma = () => D.tomas.find(x=>x.id===D.activa);
+const tomaDe = id => D.tomas.find(x=>x.id===id);
+
+/* ---------- Cálculos ---------- */
+function resumen(tm){
+  const mapa = new Map();
+  (tm.maestro||[]).forEach(m=>mapa.set(m.cod,{cod:m.cod,desc:m.desc,teo:m.teo||0,costo:m.costo||0,enM:true,c1:0,c2:0,has2:false,n:0,zonas:new Set()}));
+  (tm.conteos||[]).forEach(c=>{
+    let r = mapa.get(c.cod);
+    if(!r){ r={cod:c.cod,desc:c.desc||'',teo:0,costo:0,enM:false,c1:0,c2:0,has2:false,n:0,zonas:new Set()}; mapa.set(c.cod,r); }
+    if(!r.desc && c.desc) r.desc=c.desc;
+    if(c.ronda===2){ r.c2+=c.cant; r.has2=true; } else r.c1+=c.cant;
+    r.n++; r.zonas.add(c.zona);
+  });
+  const filas = [...mapa.values()].map(r=>{ r.final = r.has2?r.c2:r.c1; r.contado = r.n>0; r.dif = r.final - r.teo; r.vdif = r.dif*r.costo; return r; });
+  const hayM = (tm.maestro||[]).length>0;
+  const enM = filas.filter(r=>r.enM);
+  const s = {
+    hayM, filas,
+    refsM: enM.length,
+    contadas: filas.filter(r=>r.contado).length,
+    contadasM: enM.filter(r=>r.contado).length,
+    unidades: filas.reduce((a,r)=>a+r.final,0),
+    lecturas: (tm.conteos||[]).length,
+    falt: filas.filter(r=>hayM && r.dif<0), sobr: filas.filter(r=>hayM && r.dif>0),
+    sinContar: enM.filter(r=>!r.contado), fuera: filas.filter(r=>hayM && !r.enM),
+  };
+  s.vFalt = s.falt.reduce((a,r)=>a+r.vdif,0);
+  s.vSobr = s.sobr.reduce((a,r)=>a+r.vdif,0);
+  s.exact = hayM && s.refsM ? Math.round(enM.filter(r=>r.dif===0).length/s.refsM*1000)/10 : null;
+  s.avance = hayM && s.refsM ? Math.round(s.contadasM/s.refsM*100) : null;
+  return s;
+}
+
+/* ---------- Encabezado: Hoy ---------- */
+function animarNum(el, valor, fmt){
+  const desde = Number(el.dataset.v||0); el.dataset.v = valor;
+  if(desde===valor){ el.textContent = fmt(valor); return; }
+  const t0 = performance.now(), dur = 700;
+  const paso = now => { const k=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-k,3); el.textContent = fmt(desde+(valor-desde)*e); if(k<1) requestAnimationFrame(paso); else el.textContent=fmt(valor); };
+  requestAnimationFrame(paso);
+}
+function pintarHoy(){
+  const hoy = hoyCO();
+  let lect=0, unid=0;
+  D.tomas.forEach(tm=>(tm.conteos||[]).forEach(c=>{ if(diaCO(c.ts)===hoy){ lect++; unid+=c.cant; } }));
+  animarNum($('kLect'), lect, v=>n0(Math.round(v)));
+  animarNum($('kUnid'), unid, v=>n0(Math.round(v)));
+  const tm = toma(); const s = tm ? resumen(tm) : null;
+  animarNum($('kRefs'), s?s.contadas:0, v=>n0(Math.round(v)));
+  $('kExac').textContent = s && s.exact!=null ? s.exact+'%' : '—';
+  $('titulo').textContent = tm ? tm.cliente : t('servTitulo');
+  const h = Number(partesCO().hour);
+  $('fraseHoy').textContent = (h<12?t('buenosDias'):h<19?t('buenasTardes'):t('buenasNoches')) + (D.cfg.contador?', '+D.cfg.contador:'') + '. ' + (tm ? `${t('tomas').split(' ')[0]}: ${tm.cliente} · ${fechaCorta(tm.creada)}` : t('fraseServ'));
+  const al = $('alertas'); al.innerHTML='';
+  const add = (txt, cls, fn) => { const b=document.createElement('span'); b.className='alerta '+(cls||''); b.textContent=txt; if(fn) b.onclick=fn; al.appendChild(b); };
+  if(!tm) add(t('alSinToma'),'',()=>irA('tomas'));
+  else if(s.hayM){
+    const nd = s.falt.length+s.sobr.length;
+    if(nd) add(`${nd} ${t('alDif')}`,'roja',()=>{FILTRO='dif';irA('resultados');});
+    if(s.sinContar.length) add(`${s.sinContar.length} ${t('alSin')}`,'',()=>{FILTRO='sin';irA('resultados');});
+    if(s.avance!=null) add(`${t('avance')}: ${s.avance}%`,'verde');
+    if(!nd && !s.sinContar.length && s.lecturas) add(t('alOk'),'verde');
+  } else if(s.lecturas) add(`${n0(s.lecturas)} ${t('lecturas')}`,'verde');
+  const badge = s && s.hayM ? s.falt.length+s.sobr.length : 0;
+  const bt = document.querySelector('nav.tabs [data-v="resultados"]');
+  bt.innerHTML = esc(t('tResultados')) + (badge?`<span class="badge">${badge}</span>`:'');
+}
+function reloj(){ const p=partesCO(); $('reloj').textContent = new Date().toLocaleTimeString(LANG==='en'?'en-US':'es-CO',{timeZone:TZ,hour:'numeric',minute:'2-digit'}) + ' COL'; }
+
+/* ---------- Navegación ---------- */
+let VISTA='inicio', FILTRO='todos', BUSCA='';
+const main = $('main');
+window.irA = (v) => { VISTA=v; document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); render(); window.scrollTo({top:0,behavior:'smooth'}); };
+function render(){
+  pintarHoy();
+  ({inicio:vInicio,tomas:vTomas,contar:vContar,resultados:vResultados})[VISTA]();
+}
+const pie = () => `<div class="pie">${t('acerca')} · Caucasia, Antioquia · <a href="https://wa.me/57${WA_HM}" target="_blank" rel="noopener">WhatsApp</a></div>`;
+
+/* ---------- Modales ---------- */
+let alCerrar=null;
+function modal(html, onClose){ alCerrar=onClose||null; $('modales').innerHTML = `<div class="modal" id="mFondo"><div class="caja">${html}</div></div>`; $('mFondo').onclick = e => { if(e.target.id==='mFondo') cerrarModal(); }; }
+window.cerrarModal = () => { const f=alCerrar; alCerrar=null; $('modales').innerHTML=''; if(f) f(); };
+function confirmar(msg, si){ modal(`<h2>${esc(msg)}</h2><div class="acciones"><button class="btn rojo" id="cSi">${t('eliminar')==='Delete'?'Yes':'Sí'}</button><button class="btn sec" onclick="cerrarModal()">${t('cancelar')}</button></div>`); $('cSi').onclick=()=>{ cerrarModal(); si(); }; }
+
+/* =================== SERVICIO (INICIO) =================== */
+function vInicio(){
+  const c = D.cfg;
+  main.innerHTML = `<div class="vista">
+    <div class="card"><h2>${t('servTitulo')}</h2><p style="margin:0 0 12px;line-height:1.5">${t('servTexto')}</p>
+      <div class="galeria">
+        <div class="gfoto"><img data-f="img/g1.jpg" alt=""><span>${t('g1')}</span></div>
+        <div class="gfoto"><img data-f="img/g2.jpg" alt=""><span>${t('g2')}</span></div>
+        <div class="gfoto"><img data-f="img/g3.jpg" alt=""><span>${t('g3')}</span></div>
+        <div class="gfoto"><img data-f="img/g4.jpg" alt=""><span>${t('g4')}</span></div>
+      </div>
+      <div class="acciones"><button class="btn wa grande" id="btnSol">${t('solicitar')}</button></div>
+      <div class="acciones" style="margin-top:8px"><button class="btn sec" onclick="irA('tomas')">${t('nuevaToma')}</button><button class="btn ambar" onclick="cargarEjemplo()">${t('verEjemplo')}</button></div>
+    </div>
+    <div class="card"><h2>${t('incluye')}</h2><div class="incluye">
+      ${[1,2,3,4,5,6].map(i=>`<div class="inc"><b>${t('i'+i)}</b><span>${t('i'+i+'d')}</span></div>`).join('')}</div></div>
+    <div class="card"><h2>${t('comoTrabajamos')}</h2><ol class="pasos">${[1,2,3,4].map(i=>`<li>${t('p'+i)}</li>`).join('')}</ol></div>
+    <div class="card" id="cotiz"><h2>${t('cotizador')}</h2>
+      <div class="grid2"><div><label class="lb">${t('refsAprox')}</label><input class="input" id="qRefs" inputmode="numeric" value="800"></div>
+      <div><label class="lb">${t('unidAprox')}</label><input class="input" id="qUnid" inputmode="numeric" value="6000"></div></div>
+      <label class="lb">${t('personas')}</label><input class="input" id="qPers" inputmode="numeric" value="2">
+      <div class="resumen" style="margin-top:12px"><div class="res"><span>${t('tiempoEst')}</span><b id="qTiempo">—</b></div><div class="res verde"><span>${t('valorEst')}</span><b id="qValor">—</b></div></div>
+      <p class="nota" id="qNota"></p>
+      <div class="acciones"><button class="btn wa" id="qWa">${t('enviarCotiz')}</button><button class="btn sec" onclick="ajustes()">${t('ajustes')}</button></div>
+    </div>
+    <div class="card bienvenida"><h2>${t('bienvenida')}</h2><ol class="pasos">${[1,2,3,4].map(i=>`<li>${t('b'+i)}</li>`).join('')}</ol></div>
+    ${pie()}</div>`;
+  main.querySelectorAll('img[data-f]').forEach(im=>foto(im, im.dataset.f));
+  $('btnSol').onclick = () => window.open(`https://wa.me/${telCO(c.wa||WA_HM)}?text=${encodeURIComponent(t('solicitudMsg'))}`,'_blank');
+  const calc = () => {
+    const unid = num($('qUnid').value), pers = Math.max(1,num($('qPers').value)), vel = Math.max(50,num(c.vel)||600);
+    // El reconteo suma alrededor de un 15 % al tiempo
+    const horas = Math.max(1, Math.ceil(unid/vel/pers*1.15*2)/2);
+    $('qTiempo').textContent = `${n0(horas)} ${t('horas')}`;
+    if(num(c.hora)>0 || num(c.base)>0){ const v = num(c.base) + num(c.hora)*horas*pers; $('qValor').textContent=$$(v); $('qNota').textContent=t('tarifaNota'); return {horas,pers,v}; }
+    $('qValor').textContent='—'; $('qNota').textContent=t('sinTarifa'); return {horas,pers,v:0};
+  };
+  ['qRefs','qUnid','qPers'].forEach(id=>$(id).oninput=calc); calc();
+  $('qWa').onclick = () => { const r=calc(); const msg = `${c.empresa||'Vibras Positivas HM'} · ${t('cotizador')}\n${t('refsAprox')}: ${n0(num($('qRefs').value))}\n${t('unidAprox')}: ${n0(num($('qUnid').value))}\n${t('personas')}: ${r.pers}\n${t('tiempoEst')}: ${n0(r.horas)} ${t('horas')}${r.v?`\n${t('valorEst')}: ${$$(r.v)}`:''}\n\n${t('incluye')}: ${[1,2,3,4].map(i=>t('i'+i)).join(', ')}.\n${APP_URL}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,'_blank'); };
+}
+
+/* =================== TOMAS =================== */
+function vTomas(){
+  const lista = [...D.tomas].sort((a,b)=>b.creada-a.creada);
+  main.innerHTML = `<div class="vista">
+    <div class="card"><div class="fila"><h2 class="crece" style="margin:0">${t('tomas')}</h2><button class="btn" onclick="editarToma()">${t('nuevaToma')}</button></div></div>
+    ${lista.length ? lista.map(tm=>{ const s=resumen(tm); const act=tm.id===D.activa; return `<div class="card tomacard ${act?'activa':''}">
+      <div class="fila"><div class="crece"><div style="font-weight:800;font-size:17px">${esc(tm.cliente)}</div>
+        <div class="nota">${fechaCorta(tm.creada)} · ${t(tm.tipo||'total')}${tm.nit?' · '+esc(tm.nit):''}${tm.dir?' · '+esc(tm.dir):''}</div></div>
+        ${act?`<span class="pill sobra">${t('activa')}</span>`:''}<span class="pill ${tm.estado==='cerrada'?'':'ok'}">${t(tm.estado==='cerrada'?'cerrada':'abierta')}</span></div>
+      <div class="resumen" style="margin-top:10px">
+        <div class="res"><span>${t('lecturas')}</span><b>${n0(s.lecturas)}</b></div>
+        <div class="res"><span>${t('unidades')}</span><b>${n0(s.unidades)}</b></div>
+        <div class="res ${s.exact!=null&&s.exact<95?'ambar':'verde'}"><span>${t('exactitud')}</span><b>${s.exact!=null?s.exact+'%':'—'}</b></div>
+      </div>
+      ${s.avance!=null?`<div style="margin-top:10px"><div class="nota">${t('avance')}: ${s.contadasM} ${t('de')} ${s.refsM} ${t('refs')}</div><div class="avance"><div style="width:${s.avance}%"></div></div></div>`:''}
+      <h3>${t('maestro')}</h3><p class="nota" style="margin:0 0 8px">${(tm.maestro||[]).length?`<b>${n0(tm.maestro.length)}</b> ${t('refs')}`:t('maestroNota')}</p>
+      <div class="acciones" style="margin-top:6px">
+        <button class="btn sec mini" data-a="csv" data-id="${tm.id}">${t('cargarCSV')}</button>
+        <button class="btn sec mini" data-a="pegar" data-id="${tm.id}">${t('pegar')}</button>
+        ${(tm.maestro||[]).length?`<button class="btn rojo mini" data-a="sinm" data-id="${tm.id}">${t('borrarMaestro')}</button>`:`<button class="btn sec mini" data-a="plantilla">${t('plantilla')}</button>`}
+      </div>
+      <div class="acciones">
+        ${act?`<button class="btn ambar" onclick="irA('contar')">${t('tContar')}</button>`:`<button class="btn ambar" data-a="usar" data-id="${tm.id}">${t('usar')}</button>`}
+        <button class="btn sec" data-a="edit" data-id="${tm.id}">${t('editarToma')}</button>
+        <button class="btn sec" data-a="estado" data-id="${tm.id}">${tm.estado==='cerrada'?t('reabrir'):t('cerrar')}</button>
+      </div></div>`; }).join('')
+    : `<div class="card"><div class="vacio">${t('sinTomas')}</div><div class="acciones"><button class="btn ambar" onclick="cargarEjemplo()">${t('verEjemplo')}</button></div></div>`}
+    <input type="file" id="fileCSV" accept=".csv,.txt,text/csv,text/plain" class="oculto">
+    ${pie()}</div>`;
+  let destinoCSV = null;
+  $('fileCSV').onchange = async e => { const f=e.target.files[0]; if(!f||!destinoCSV) return; const txt = await leerTexto(f); cargarMaestro(destinoCSV, txt); e.target.value=''; };
+  main.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+    const tm = tomaDe(b.dataset.id), a=b.dataset.a;
+    if(a==='usar'){ D.activa=tm.id; guardar(); toast(tm.cliente); irA('contar'); }
+    if(a==='edit') editarToma(tm.id);
+    if(a==='estado'){ if(tm.estado==='cerrada'){ tm.estado='abierta'; guardar(); render(); } else confirmar(t('cerrarPreg'),()=>{ tm.estado='cerrada'; guardar(); render(); }); }
+    if(a==='csv'){ destinoCSV=tm.id; $('fileCSV').click(); }
+    if(a==='pegar') pegarMaestro(tm.id);
+    if(a==='sinm') confirmar(t('borrarMaestro')+'?',()=>{ tm.maestro=[]; guardar(); render(); });
+    if(a==='plantilla') descargar('plantilla-listado.csv', '﻿Codigo;Descripcion;Cantidad sistema;Costo\n7702001000011;Arroz 500 g;48;2300\n', 'text/csv;charset=utf-8');
+  });
+}
+async function leerTexto(f){
+  const buf = await f.arrayBuffer();
+  let txt = new TextDecoder('utf-8').decode(buf);
+  if(txt.includes('�')) txt = new TextDecoder('windows-1252').decode(buf); // CSV guardado por Excel en Windows
+  return txt;
+}
+window.editarToma = (id) => {
+  const tm = id ? tomaDe(id) : {id:uid(), cliente:'', nit:'', dir:'', contacto:'', cel:'', tipo:'total', ciego:false, zonas:t('zonasDef').split(',').map(s=>s.trim()), notas:'', maestro:[], conteos:[], estado:'abierta', creada:Date.now()};
+  modal(`<h2>${id?t('editarToma'):t('nuevaToma')}</h2>
+    <label class="lb">${t('cliente')}</label><input class="input" id="eCli" value="${esc(tm.cliente)}">
+    <div class="grid2"><div><label class="lb">${t('nit')}</label><input class="input" id="eNit" value="${esc(tm.nit)}"></div>
+    <div><label class="lb">${t('tipo')}</label><select class="input" id="eTipo">${['total','parcial','ciclico'].map(x=>`<option value="${x}" ${tm.tipo===x?'selected':''}>${t(x)}</option>`).join('')}</select></div></div>
+    <label class="lb">${t('direccion')}</label><input class="input" id="eDir" value="${esc(tm.dir)}">
+    <div class="grid2"><div><label class="lb">${t('contacto')}</label><input class="input" id="eCon" value="${esc(tm.contacto)}"></div>
+    <div><label class="lb">${t('celContacto')}</label><input class="input" id="eCel" inputmode="tel" value="${esc(tm.cel)}"></div></div>
+    <label class="lb">${t('zonas')}</label><input class="input" id="eZon" value="${esc((tm.zonas||[]).join(', '))}">
+    <label class="lb" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="eCie" ${tm.ciego?'checked':''}> ${t('ciego')}</label>
+    <label class="lb">${t('notas')}</label><input class="input" id="eNot" value="${esc(tm.notas)}">
+    <div class="acciones"><button class="btn" id="eOk">${t('guardar')}</button>${id?`<button class="btn rojo" id="eDel">${t('eliminar')}</button>`:''}<button class="btn sec" onclick="cerrarModal()">${t('cancelar')}</button></div>`);
+  $('eOk').onclick = () => {
+    const cli = $('eCli').value.trim(); if(!cli){ $('eCli').focus(); return; }
+    Object.assign(tm,{cliente:cli, nit:$('eNit').value.trim(), tipo:$('eTipo').value, dir:$('eDir').value.trim(), contacto:$('eCon').value.trim(), cel:$('eCel').value.trim(),
+      zonas:$('eZon').value.split(',').map(s=>s.trim()).filter(Boolean), ciego:$('eCie').checked, notas:$('eNot').value.trim()});
+    if(!tm.zonas.length) tm.zonas=['General'];
+    if(!id){ D.tomas.push(tm); D.activa=tm.id; }
+    guardar(); cerrarModal(); toast(t('guardado')); render();
+  };
+  if(id) $('eDel').onclick = () => confirmar(t('eliminarPreg'),()=>{ D.tomas=D.tomas.filter(x=>x.id!==id); if(D.activa===id) D.activa=(D.tomas[0]||{}).id||''; guardar(); render(); });
+};
+function pegarMaestro(id){
+  modal(`<h2>${t('pegar')}</h2><p class="nota">${t('pegarNota')}</p><textarea class="input" id="pTxt" placeholder="7702001000011	Arroz 500 g	48	2300"></textarea>
+    <div class="acciones"><button class="btn" id="pOk">${t('cargar')}</button><button class="btn sec" onclick="cerrarModal()">${t('cancelar')}</button></div>`);
+  $('pOk').onclick = () => { const txt=$('pTxt').value; cerrarModal(); cargarMaestro(id, txt); };
+}
+function partirLinea(l, sep){
+  const out=[]; let cur='', q=false;
+  for(let i=0;i<l.length;i++){ const ch=l[i];
+    if(ch==='"'){ if(q && l[i+1]==='"'){cur+='"';i++;} else q=!q; }
+    else if(ch===sep && !q){ out.push(cur); cur=''; } else cur+=ch; }
+  out.push(cur); return out.map(s=>s.trim());
+}
+function cargarMaestro(id, txt){
+  const tm = tomaDe(id); if(!tm) return;
+  const lineas = String(txt||'').replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());
+  if(!lineas.length){ toast(t('maestroErr')); return; }
+  const muestra = lineas.slice(0,5).join('\n');
+  const sep = muestra.includes('\t') ? '\t' : (muestra.split(';').length >= muestra.split(',').length ? ';' : ',');
+  let filas = lineas.map(l=>partirLinea(l,sep));
+  // Detecta columnas por el encabezado si lo hay
+  let iC=0,iD=1,iQ=2,iK=3;
+  const h = filas[0].map(x=>x.toLowerCase());
+  const esEnc = h.some(x=>/c[oó]d|desc|nombre|cant|stock|exist|costo|code|qty/.test(x)) && !/^\d{4,}$/.test(filas[0][0]);
+  if(esEnc){
+    const f = re => h.findIndex(x=>re.test(x));
+    const c=f(/c[oó]d|barra|ean|code|sku|ref/), d=f(/desc|nombre|producto|name|art/), q=f(/cant|stock|exist|saldo|qty|sistema/), k=f(/costo|cost|valor|precio/);
+    if(c>=0) iC=c; if(d>=0) iD=d; if(q>=0) iQ=q; if(k>=0) iK=k;
+    filas = filas.slice(1);
+  }
+  const m = new Map();
+  filas.forEach(r=>{ const cod=(r[iC]||'').replace(/\s/g,''); if(!cod) return;
+    const prev = m.get(cod);
+    const item = {cod, desc:r[iD]||'', teo:num(r[iQ]), costo:num(r[iK])};
+    if(prev){ prev.teo += item.teo; } else m.set(cod,item); });
+  if(!m.size){ toast(t('maestroErr')); return; }
+  tm.maestro = [...m.values()];
+  // Las lecturas sin descripción toman la del listado
+  const dic = new Map(tm.maestro.map(x=>[x.cod,x.desc]));
+  (tm.conteos||[]).forEach(c=>{ if(!c.desc && dic.get(c.cod)) c.desc=dic.get(c.cod); });
+  guardar(); toast(`${n0(m.size)} ${t('maestroOk')}`); render();
+}
+
+/* =================== CONTAR =================== */
+let ZONA='', RONDA=1;
+function vContar(){
+  const tm = toma();
+  if(!tm){ main.innerHTML = `<div class="vista"><div class="card"><div class="vacio">${t('sinToma')}</div><div class="acciones"><button class="btn" onclick="irA('tomas')">${t('irTomas')}</button><button class="btn ambar" onclick="cargarEjemplo()">${t('verEjemplo')}</button></div></div>${pie()}</div>`; return; }
+  if(!tm.zonas || !tm.zonas.length) tm.zonas=['General'];
+  if(!tm.zonas.includes(ZONA)) ZONA = tm.zonas[0];
+  const s = resumen(tm);
+  const ult = [...tm.conteos].sort((a,b)=>b.ts-a.ts).slice(0,25);
+  const pend = s.hayM ? [...s.falt,...s.sobr].sort((a,b)=>Math.abs(b.vdif)-Math.abs(a.vdif)) : [];
+  const cerrada = tm.estado==='cerrada';
+  main.innerHTML = `<div class="vista">
+    <div class="card"><div class="fila"><div class="crece"><div style="font-weight:800;font-size:17px">${esc(tm.cliente)}</div><div class="nota">${t('contador')}: <a href="#" id="cNom">${esc(D.cfg.contador||'—')}</a></div></div>
+      <span class="pill ${cerrada?'':'ok'}">${t(cerrada?'cerrada':'abierta')}</span></div>
+      ${s.avance!=null?`<div style="margin-top:10px"><div class="nota">${t('avance')}: ${s.contadasM} ${t('de')} ${s.refsM} ${t('refs')} (${s.avance}%)</div><div class="avance"><div style="width:${s.avance}%"></div></div></div>`:''}
+      <label class="lb">${t('zona')}</label>
+      <div class="chips">${tm.zonas.map(z=>`<button class="chip ${z===ZONA?'on':''}" data-z="${esc(z)}">${esc(z)}</button>`).join('')}<button class="chip" id="zNueva">${t('agregarZona')}</button></div>
+      <label class="lb">${t('ronda')}</label>
+      <div class="chips"><button class="chip ${RONDA===1?'on':''}" data-r="1">${t('ronda1')}</button><button class="chip ${RONDA===2?'on':''}" data-r="2">${t('ronda2')}</button></div>
+    </div>
+    <div class="card">
+      <button class="btn ambar grande full" id="bCam" ${cerrada?'disabled':''}>${t('escanearCam')}</button>
+      <label class="lb">${t('lectorNota')}</label>
+      <div class="lector"><input class="input crece" id="lCod" autocomplete="off" placeholder="${esc(t('codigoONombre'))}" ${cerrada?'disabled':''}>
+        <input class="input cant-in" id="lCant" inputmode="decimal" value="1" aria-label="${esc(t('cantidad'))}" ${cerrada?'disabled':''}>
+        <button class="btn" id="lOk" ${cerrada?'disabled':''}>${t('sumar')}</button></div>
+      <div id="lSug"></div>
+    </div>
+    ${RONDA===2?`<div class="card"><h2>${t('pendRecontar')} (${pend.length})</h2>${pend.length?pend.slice(0,40).map(r=>`<div class="item clic" data-cod="${esc(r.cod)}"><div class="crece"><div class="t">${esc(r.desc||t('sinNombre'))}</div><div class="s">${esc(r.cod)}${tm.ciego?'':` · ${t('enSistema')} ${n0(r.teo)} · ${t('contado')} ${n0(r.final)}`}</div></div><div class="v">${r.has2?`<span class="pill ok">${t('ronda2')}</span>`:`<span class="pill ${r.dif<0?'falta':'sobra'}">${r.dif>0?'+':''}${n0(r.dif)}</span>`}</div></div>`).join(''):`<div class="vacio">${t('sinPend')}</div>`}</div>`:''}
+    <div class="card"><h2>${t('ultimos')}</h2><div id="lUlt">${ult.length?ult.map(c=>filaLectura(tm,c)).join(''):`<div class="vacio">${t('sinLecturas')}</div>`}</div></div>
+    ${pie()}</div>`;
+  $('cNom').onclick = e => { e.preventDefault(); ajustes(); };
+  main.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{ ZONA=b.dataset.z; vContar(); });
+  main.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ RONDA=Number(b.dataset.r); vContar(); });
+  $('zNueva').onclick = () => { modal(`<h2>${t('agregarZona')}</h2><input class="input" id="zN" placeholder="${esc(t('nombreZona'))}"><div class="acciones"><button class="btn" id="zOk">${t('guardar')}</button></div>`);
+    setTimeout(()=>$('zN').focus(),80); $('zOk').onclick=()=>{ const z=$('zN').value.trim(); if(z && !tm.zonas.includes(z)){ tm.zonas.push(z); ZONA=z; guardar(); } cerrarModal(); vContar(); }; };
+  $('bCam').onclick = () => escanear(tm);
+  main.querySelectorAll('[data-cod]').forEach(el=>el.onclick=()=>{ $('lCod').value=el.dataset.cod; $('lCant').focus(); $('lCant').select(); });
+  main.querySelectorAll('[data-l]').forEach(el=>el.onclick=()=>editarLectura(tm, el.dataset.l));
+  const lc=$('lCod'), lq=$('lCant'), sug=$('lSug');
+  const enviar = () => {
+    const v = lc.value.trim(); if(!v) return;
+    const q = num(lq.value)||1;
+    let cod = v;
+    // Si no es un código, busca por nombre en el listado
+    if(!/^[\w\-.]{3,}$/.test(v) || (!/\d/.test(v) && (tm.maestro||[]).length)){
+      const m = buscarMaestro(tm, v); if(m.length===1) cod=m[0].cod; else if(m.length>1){ mostrarSug(m); return; }
+    }
+    agregarConteo(tm, cod, q); lc.value=''; lq.value='1'; sug.innerHTML=''; lc.focus();
+  };
+  const mostrarSug = m => { sug.innerHTML = `<div class="sug">${m.slice(0,12).map(x=>`<div data-s="${esc(x.cod)}">${esc(x.desc||x.cod)}<small>${esc(x.cod)}${tm.ciego?'':' · '+t('enSistema')+' '+n0(x.teo)}</small></div>`).join('')}</div>`;
+    sug.querySelectorAll('[data-s]').forEach(d=>d.onclick=()=>{ lc.value=d.dataset.s; sug.innerHTML=''; lq.focus(); lq.select(); }); };
+  lc.oninput = () => { const v=lc.value.trim(); if(v.length<2 || /^\d+$/.test(v)){ sug.innerHTML=''; return; } const m=buscarMaestro(tm,v); m.length?mostrarSug(m):sug.innerHTML=''; };
+  lc.onkeydown = e => { if(e.key==='Enter'){ e.preventDefault(); enviar(); } };
+  lq.onkeydown = e => { if(e.key==='Enter'){ e.preventDefault(); enviar(); } };
+  $('lOk').onclick = enviar;
+  if(!cerrada && matchMedia('(pointer:fine)').matches) lc.focus();
+}
+function buscarMaestro(tm, q){ q=q.toLowerCase(); return (tm.maestro||[]).filter(m=>m.cod.toLowerCase().includes(q)||(m.desc||'').toLowerCase().includes(q)).slice(0,30); }
+function filaLectura(tm, c){
+  const enM = (tm.maestro||[]).some(m=>m.cod===c.cod);
+  return `<div class="item clic" data-l="${c.id}"><div class="crece"><div class="t">${esc(c.desc||t('sinNombre'))}</div>
+    <div class="s">${esc(c.cod)} · ${esc(c.zona)} · ${c.ronda===2?t('ronda2'):t('ronda1')} · ${horaCO(c.ts)}${c.por?' · '+esc(c.por):''}</div></div>
+    <div class="v">${!enM&&(tm.maestro||[]).length?`<span class="pill nuevo">${t('nuevoCod')}</span> `:''}<span style="font-size:20px">${n0(c.cant)}</span></div></div>`;
+}
+function agregarConteo(tm, cod, cant, silencio){
+  cod = String(cod).trim(); if(!cod || !cant) return null;
+  const m = (tm.maestro||[]).find(x=>x.cod===cod);
+  const previa = tm.conteos.find(x=>x.cod===cod && x.desc);
+  const c = {id:uid(), cod, desc:m?m.desc:(previa?previa.desc:''), cant, zona:ZONA||tm.zonas[0]||'General', ronda:RONDA, por:D.cfg.contador||'', ts:Date.now()};
+  tm.conteos.push(c); guardar();
+  if(!silencio){ beep(true); toast(`${c.desc||c.cod}: +${n0(cant)}`); if(VISTA==='contar') vContar(); pintarHoy(); }
+  return c;
+}
+function totalCod(tm, cod){ const r = tm.conteos.filter(c=>c.cod===cod && c.ronda===RONDA); return r.reduce((a,c)=>a+c.cant,0); }
+function editarLectura(tm, id){
+  const c = tm.conteos.find(x=>x.id===id); if(!c) return;
+  modal(`<h2>${t('editarLect')}</h2><div class="nota">${esc(c.cod)} · ${esc(c.zona)} · ${horaCO(c.ts)}</div>
+    <label class="lb">${t('descripcion')}</label><input class="input" id="eD" value="${esc(c.desc)}">
+    <label class="lb">${t('cantidad')}</label><input class="input" id="eQ" inputmode="decimal" value="${c.cant}">
+    <div class="acciones"><button class="btn" id="eOk">${t('guardar')}</button><button class="btn rojo" id="eDel">${t('eliminar')}</button></div>`);
+  $('eOk').onclick = () => { const q=num($('eQ').value); const d=$('eD').value.trim(); if(d && d!==c.desc) tm.conteos.forEach(x=>{ if(x.cod===c.cod) x.desc=d; }); c.cant=q; if(!q) tm.conteos=tm.conteos.filter(x=>x!==c); guardar(); cerrarModal(); render(); };
+  $('eDel').onclick = () => { tm.conteos=tm.conteos.filter(x=>x!==c); guardar(); cerrarModal(); render(); };
+}
+
+/* ---------- Sonido ---------- */
+let actx=null;
+function beep(ok){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value = ok?1760:440; o.type='square'; g.gain.value=.06; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+(ok?.08:.25)); }catch(e){} if(navigator.vibrate) navigator.vibrate(ok?50:[80,60,80]); }
+
+/* =================== ESCÁNER CONTINUO =================== */
+let flujo=null, zx=null, corriendo=false;
+function cargarZXing(){ return new Promise((ok,mal)=>{ if(window.ZXing) return ok(); const s=document.createElement('script'); s.src=ZXING_URL; s.onload=()=>ok(); s.onerror=mal; document.head.appendChild(s); }); }
+function pararCamara(){ corriendo=false; if(zx){ try{zx.reset();}catch(e){} zx=null; } if(flujo){ flujo.getTracks().forEach(x=>x.stop()); flujo=null; } }
+async function escanear(tm){
+  let sesion=0, ultimo={cod:'',ts:0}, pausa=false, ultimaLect=null;
+  const cfg = D.cfg;
+  modal(`<h2>${t('apunta')}</h2>
+    <div class="marco" id="mMarco"><video class="scan" id="vid" playsinline muted></video></div>
+    <div class="chips" style="margin-top:8px"><button class="chip ${cfg.modo!=='preguntar'?'on':''}" data-m="sumar">${t('modoSumar')}</button><button class="chip ${cfg.modo==='preguntar'?'on':''}" data-m="preguntar">${t('modoPreguntar')}</button></div>
+    <div id="mPor" class="${cfg.modo==='preguntar'?'oculto':''}"><div class="nota" style="margin-top:6px">${t('porLectura')}:</div>
+      <div class="chips">${[1,6,12,24].map(v=>`<button class="chip ${cfg.porLectura===v?'on':''}" data-p="${v}">${v}</button>`).join('')}<button class="chip ${[1,6,12,24].includes(cfg.porLectura)?'':'on'}" data-p="x">${[1,6,12,24].includes(cfg.porLectura)?t('otra'):cfg.porLectura}</button></div></div>
+    <div id="mPreg"></div>
+    <div class="ultimo" id="mUlt"><div class="nota">${esc(ZONA)} · ${RONDA===2?t('ronda2'):t('ronda1')}</div></div>
+    <div class="contador"><span>${t('enSesion')}</span><b id="mSes">0</b></div>
+    <div class="acciones"><button class="btn sec" id="mDes">${t('deshacer')}</button><button class="btn" id="mFin">${t('terminar')}</button></div>`, ()=>{ pararCamara(); render(); });
+  const pintarUlt = c => {
+    const enM = (tm.maestro||[]).find(x=>x.cod===c.cod);
+    $('mUlt').innerHTML = `<span class="tot">${n0(totalCod(tm,c.cod))}</span><div class="n">${esc(c.desc||t('sinNombre'))}</div>
+      <div class="c">${esc(c.cod)} · +${n0(c.cant)} · ${esc(c.zona)}${!enM&&(tm.maestro||[]).length?` · <span class="pill nuevo">${t('nuevoCod')}</span>`:''}${enM&&!tm.ciego?` · ${t('enSistema')} ${n0(enM.teo)}`:''}</div>`;
+    $('mUlt').classList.remove('flash'); void $('mUlt').offsetWidth; $('mUlt').classList.add('flash');
+    $('mSes').textContent = n0(sesion);
+  };
+  const leido = cod => {
+    if(pausa || !cod) return;
+    const ahora = Date.now();
+    if(cod===ultimo.cod && ahora-ultimo.ts<1600) return; // misma etiqueta aún frente a la cámara
+    ultimo={cod,ts:ahora};
+    const mk=$('mMarco'); if(mk){ mk.classList.add('ok'); setTimeout(()=>mk&&mk.classList.remove('ok'),400); }
+    if(cfg.modo==='preguntar'){
+      pausa=true; beep(true);
+      const m=(tm.maestro||[]).find(x=>x.cod===cod);
+      $('mPreg').innerHTML = `<div class="pregunta"><div style="font-weight:800">${esc(m?m.desc:cod)}</div><div class="nota">${esc(cod)}</div>
+        <label class="lb">${t('cuantas')}</label><input class="input" id="pQ" inputmode="decimal" value="1">
+        <div class="acciones"><button class="btn" id="pOk">${t('agregar')}</button><button class="btn sec" id="pNo">${t('saltar')}</button></div></div>`;
+      const q=$('pQ'); setTimeout(()=>{q.focus();q.select();},60);
+      const listo = ok => { if(ok){ const v=num(q.value); if(v){ ultimaLect=agregarConteo(tm,cod,v,true); sesion++; pintarUlt(ultimaLect); } } $('mPreg').innerHTML=''; pausa=false; ultimo={cod,ts:Date.now()}; pintarHoy(); };
+      $('pOk').onclick=()=>listo(true); $('pNo').onclick=()=>listo(false); q.onkeydown=e=>{ if(e.key==='Enter') listo(true); };
+      return;
+    }
+    beep(true);
+    ultimaLect = agregarConteo(tm, cod, cfg.porLectura||1, true); sesion++; pintarUlt(ultimaLect); pintarHoy();
+  };
+  document.querySelectorAll('.modal [data-m]').forEach(b=>b.onclick=()=>{ cfg.modo=b.dataset.m; guardar(); document.querySelectorAll('.modal [data-m]').forEach(x=>x.classList.toggle('on',x===b)); $('mPor').classList.toggle('oculto',cfg.modo==='preguntar'); });
+  document.querySelectorAll('.modal [data-p]').forEach(b=>b.onclick=()=>{
+    let v = b.dataset.p==='x' ? num(prompt(t('porLectura'), cfg.porLectura)) : Number(b.dataset.p);
+    if(!v) return; cfg.porLectura=v; guardar();
+    document.querySelectorAll('.modal [data-p]').forEach(x=>x.classList.toggle('on',x===b)); if(b.dataset.p==='x') b.textContent=v; });
+  $('mDes').onclick = () => { if(!ultimaLect) return; tm.conteos = tm.conteos.filter(x=>x.id!==ultimaLect.id); sesion=Math.max(0,sesion-1); beep(false);
+    $('mUlt').innerHTML = `<div class="n">${t('deshacer')}: ${esc(ultimaLect.desc||ultimaLect.cod)} −${n0(ultimaLect.cant)}</div>`; $('mSes').textContent=n0(sesion); ultimaLect=null; guardar(); pintarHoy(); };
+  $('mFin').onclick = () => cerrarModal();
+
+  const vid = $('vid');
+  const fallo = () => { pararCamara(); cerrarModal(); toast(t('noCamara')); setTimeout(()=>{ const l=$('lCod'); if(l) l.focus(); },300); };
+  corriendo = true;
+  // 1) Lector nativo del navegador (Chrome en Android)
+  if('BarcodeDetector' in window && navigator.mediaDevices){
+    try{
+      const det = new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code']});
+      flujo = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});
+      if(!corriendo){ pararCamara(); return; }
+      vid.srcObject = flujo; await vid.play();
+      const ciclo = async () => {
+        if(!corriendo) return;
+        if(!pausa){ try{ const r = await det.detect(vid); if(r.length) leido(r[0].rawValue); }catch(e){} }
+        setTimeout(ciclo, 120);
+      };
+      ciclo(); return;
+    }catch(e){ pararCamara(); corriendo=true; }
+  }
+  // 2) Respaldo para iPhone y navegadores sin lector nativo: ZXing
+  try{
+    $('mUlt').innerHTML = `<div class="nota">${t('cargandoLector')}</div>`;
+    await cargarZXing();
+    if(!corriendo) return;
+    zx = new ZXing.BrowserMultiFormatReader();
+    await zx.decodeFromConstraints({video:{facingMode:'environment'}}, vid, (res) => { if(res && corriendo) leido(res.getText()); });
+    $('mUlt').innerHTML = `<div class="nota">${esc(ZONA)} · ${RONDA===2?t('ronda2'):t('ronda1')}</div>`;
+  }catch(e){ fallo(); }
+}
+
+/* =================== RESULTADOS =================== */
+function vResultados(){
+  const tm = toma();
+  if(!tm){ main.innerHTML = `<div class="vista"><div class="card"><div class="vacio">${t('sinToma')}</div><div class="acciones"><button class="btn" onclick="irA('tomas')">${t('irTomas')}</button><button class="btn ambar" onclick="cargarEjemplo()">${t('verEjemplo')}</button></div></div>${pie()}</div>`; return; }
+  const s = resumen(tm);
+  const q = BUSCA.trim().toLowerCase();
+  let lista = s.filas;
+  if(FILTRO==='dif') lista = [...s.falt,...s.sobr];
+  if(FILTRO==='falt') lista = s.falt;
+  if(FILTRO==='sobr') lista = s.sobr;
+  if(FILTRO==='sin') lista = s.sinContar;
+  if(FILTRO==='fuera') lista = s.fuera;
+  if(q) lista = lista.filter(r=>r.cod.toLowerCase().includes(q)||(r.desc||'').toLowerCase().includes(q));
+  lista = [...lista].sort((a,b)=> s.hayM ? (Math.abs(b.vdif)-Math.abs(a.vdif) || Math.abs(b.dif)-Math.abs(a.dif)) : (a.desc||a.cod).localeCompare(b.desc||b.cod));
+  const filtros = s.hayM ? [['todos',t('todos'),s.filas.length],['dif',t('conDif'),s.falt.length+s.sobr.length],['falt',t('faltantes'),s.falt.length],['sobr',t('sobrantes'),s.sobr.length],['sin',t('sinContar'),s.sinContar.length],['fuera',t('fueraMaestro'),s.fuera.length]] : [];
+  main.innerHTML = `<div class="vista">
+    <div class="card"><div class="fila" style="align-items:center;gap:16px">
+      ${s.exact!=null?`<div class="anillo" id="anillo"><div>${s.exact}%</div></div>`:''}
+      <div class="crece"><div style="font-weight:800;font-size:18px">${esc(tm.cliente)}</div><div class="nota">${fechaLarga(tm.creada)} · ${t(tm.tipo||'total')}</div>
+        ${s.exact!=null?`<div class="nota" style="margin-top:4px">${t('exactitud')}: ${t('exactNota')}</div>`:`<p class="nota">${t('sinMaestroRes')}</p>`}</div></div>
+      <div class="resumen" style="margin-top:12px">
+        <div class="res"><span>${t('refsContadas')}</span><b>${n0(s.contadas)}</b></div>
+        <div class="res"><span>${t('unidades')}</span><b>${n0(s.unidades)}</b></div>
+        ${s.hayM?`<div class="res rojo"><span>${t('valFalt')}</span><b>${$$(s.vFalt)}</b></div>
+        <div class="res ambar"><span>${t('valSobr')}</span><b>${$$(s.vSobr)}</b></div>
+        <div class="res ${s.vFalt+s.vSobr<0?'rojo':'verde'}"><span>${t('neto')}</span><b>${$$(s.vFalt+s.vSobr)}</b></div>
+        <div class="res"><span>${t('avance')}</span><b>${s.avance}%</b></div>`:''}
+      </div>
+      <div class="acciones">
+        ${s.hayM&&(s.falt.length+s.sobr.length)?`<button class="btn ambar" id="rRec">${t('irRecontar')}</button>`:''}
+        <button class="btn" id="rCSV">${t('exportar')}</button><button class="btn sec" id="rActa">${t('acta')}</button>
+      </div>
+      <div class="acciones" style="margin-top:8px">
+        <button class="btn wa" id="rWA">${t('resumenWA')}</button><button class="btn sec" id="rComp">${t('compartirConteo')}</button><button class="btn sec" id="rUnir">${t('unirConteo')}</button>
+      </div>
+      <input type="file" id="fileUnir" accept=".json,application/json" class="oculto">
+    </div>
+    <div class="card">
+      ${filtros.length?`<div class="chips">${filtros.map(([k,l,n])=>`<button class="chip ${FILTRO===k?'on':''}" data-f="${k}">${l} · ${n}</button>`).join('')}</div>`:''}
+      <input class="input" id="rBusca" style="margin-top:8px" placeholder="${esc(t('buscar'))}" value="${esc(BUSCA)}">
+      <div style="margin-top:6px">${lista.length?lista.slice(0,400).map(r=>`<div class="item clic" data-c="${esc(r.cod)}"><div class="crece"><div class="t">${esc(r.desc||t('sinNombre'))}</div>
+        <div class="s">${esc(r.cod)}${s.hayM?` · ${t('enSistema')} ${n0(r.teo)} · ${t('contado')} ${r.contado?n0(r.final):'—'}`:''}${r.has2?` · ${t('ronda2')}`:''}${!r.enM&&s.hayM?` · <span class="pill nuevo">${t('nuevoCod')}</span>`:''}</div></div>
+        <div class="v">${s.hayM?`<span class="pill ${r.dif===0?'ok':r.dif<0?'falta':'sobra'}">${r.dif>0?'+':''}${n0(r.dif)}</span>${r.costo?`<div class="s" style="margin-top:4px">${$$(r.vdif)}</div>`:''}`:`<span style="font-size:20px">${n0(r.final)}</span>`}</div></div>`).join('')
+        :`<div class="vacio">${t('ninguno')}</div>`}${lista.length>400?`<div class="nota" style="text-align:center">+${lista.length-400}</div>`:''}</div>
+    </div>${pie()}</div>`;
+  const an=$('anillo'); if(an){ let k=0; const fin=s.exact; const paso=()=>{ k=Math.min(fin,k+fin/30+.5); an.style.background=`conic-gradient(var(--verde) ${k}%,#e4eef3 0)`; if(k<fin) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }
+  main.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ FILTRO=b.dataset.f; vResultados(); });
+  const rb=$('rBusca'); rb.oninput=e=>{ BUSCA=e.target.value; const pos=e.target.selectionStart; vResultados(); const n=$('rBusca'); n.focus(); n.setSelectionRange(pos,pos); };
+  main.querySelectorAll('[data-c]').forEach(el=>el.onclick=()=>detalle(tm, el.dataset.c));
+  if($('rRec')) $('rRec').onclick = () => { RONDA=2; irA('contar'); };
+  $('rCSV').onclick = () => exportarCSV(tm);
+  $('rActa').onclick = () => imprimirActa(tm);
+  $('rWA').onclick = () => resumenWA(tm);
+  $('rComp').onclick = () => compartirConteo(tm);
+  $('rUnir').onclick = () => $('fileUnir').click();
+  $('fileUnir').onchange = async e => { const f=e.target.files[0]; if(f) unirConteo(tm, await f.text()); e.target.value=''; };
+}
+function detalle(tm, cod){
+  const s = resumen(tm); const r = s.filas.find(x=>x.cod===cod); if(!r) return;
+  const m = (tm.maestro||[]).find(x=>x.cod===cod);
+  const lects = tm.conteos.filter(c=>c.cod===cod).sort((a,b)=>a.ts-b.ts);
+  modal(`<h2>${esc(r.desc||t('sinNombre'))}</h2><div class="nota">${esc(cod)}</div>
+    ${s.hayM?`<div class="resumen" style="margin-top:10px"><div class="res"><span>${t('enSistema')}</span><b>${n0(r.teo)}</b></div><div class="res"><span>${t('contado')}</span><b>${n0(r.final)}</b></div>
+      <div class="res ${r.dif<0?'rojo':r.dif>0?'ambar':'verde'}"><span>${t('diferencia')}</span><b>${r.dif>0?'+':''}${n0(r.dif)}</b></div><div class="res"><span>${t('valorDif')}</span><b>${$$(r.vdif)}</b></div></div>`:''}
+    <label class="lb">${t('descripcion')}</label><input class="input" id="dD" value="${esc(r.desc)}">
+    ${m?`<label class="lb">${t('costo')}</label><input class="input" id="dK" inputmode="decimal" value="${m.costo||0}">`:''}
+    <h3>${t('lecturasDe')} (${lects.length})</h3>
+    ${lects.length?`<table class="tabla"><tr><th>${t('zona')}</th><th>${t('ronda')}</th><th>${t('contador')}</th><th>${t('hora')}</th><th class="n">${t('cantidad')}</th><th></th></tr>
+      ${lects.map(c=>`<tr><td>${esc(c.zona)}</td><td>${c.ronda}</td><td>${esc(c.por||'—')}</td><td>${horaCO(c.ts)}</td><td class="n"><b>${n0(c.cant)}</b></td><td class="n"><button class="btn rojo mini" data-x="${c.id}">${t('eliminar')}</button></td></tr>`).join('')}</table>`:`<div class="vacio">${t('ninguno')}</div>`}
+    <div class="acciones"><button class="btn" id="dOk">${t('guardar')}</button><button class="btn ambar" id="dRec">${t('ronda2')}</button></div>`);
+  document.querySelectorAll('.modal [data-x]').forEach(b=>b.onclick=()=>{ tm.conteos=tm.conteos.filter(c=>c.id!==b.dataset.x); guardar(); cerrarModal(); detalle(tm,cod); render(); });
+  $('dOk').onclick = () => { const d=$('dD').value.trim(); tm.conteos.forEach(c=>{ if(c.cod===cod) c.desc=d; }); if(m){ m.desc=d||m.desc; if($('dK')) m.costo=num($('dK').value); } guardar(); cerrarModal(); render(); };
+  $('dRec').onclick = () => { cerrarModal(); RONDA=2; irA('contar'); setTimeout(()=>{ const l=$('lCod'); if(l){ l.value=cod; $('lCant').focus(); $('lCant').select(); } },350); };
+}
+const csvCelda = v => { v=String(v==null?'':v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+const decCO = v => String(Math.round((v||0)*100)/100).replace('.',',');
+function exportarCSV(tm){
+  const s = resumen(tm);
+  const enc = ['Codigo','Descripcion','Cantidad sistema','Primer conteo','Reconteo','Cantidad final','Diferencia','Costo unitario','Valor diferencia','Zonas','Estado'];
+  const filas = s.filas.sort((a,b)=>(a.desc||a.cod).localeCompare(b.desc||b.cod)).map(r=>[r.cod, r.desc, decCO(r.teo), decCO(r.c1), r.has2?decCO(r.c2):'', decCO(r.final), decCO(r.dif), decCO(r.costo), decCO(r.vdif), [...r.zonas].join(' / '),
+    !s.hayM?'Contado':!r.enM?'No esta en el listado':!r.contado?'Sin contar':r.dif===0?'Cuadra':r.dif<0?'Faltante':'Sobrante']);
+  const txt = '﻿'+[enc,...filas].map(f=>f.map(csvCelda).join(';')).join('\r\n');
+  descargar(`inventario-${slug(tm.cliente)}-${hoyCO()}.csv`, txt, 'text/csv;charset=utf-8');
+}
+function textoResumen(tm){
+  const s = resumen(tm);
+  let m = `*${t('actaTitulo')}*\n${tm.cliente}${tm.nit?' · '+tm.nit:''}\n${fechaLarga(Date.now())} · ${horaCO(Date.now())} (hora Colombia)\n\n`;
+  m += `${t('refsContadas')}: ${n0(s.contadas)}\n${t('unidades')}: ${n0(s.unidades)}\n${t('lecturas')}: ${n0(s.lecturas)}\n`;
+  if(s.hayM){
+    m += `${t('exactitud')}: ${s.exact}%\n${t('avance')}: ${s.avance}%\n${t('faltantes')}: ${s.falt.length} (${$$(s.vFalt)})\n${t('sobrantes')}: ${s.sobr.length} (${$$(s.vSobr)})\n${t('neto')}: ${$$(s.vFalt+s.vSobr)}\n`;
+    const top = [...s.falt,...s.sobr].sort((a,b)=>Math.abs(b.vdif)-Math.abs(a.vdif)).slice(0,8);
+    if(top.length) m += `\n${t('conDif')}:\n` + top.map(r=>`- ${r.desc||r.cod}: ${r.dif>0?'+':''}${n0(r.dif)} (${$$(r.vdif)})`).join('\n') + '\n';
+  }
+  m += `\n${D.cfg.empresa||'Vibras Positivas HM'}${D.cfg.contador?' · '+D.cfg.contador:''}\n${APP_URL}`;
+  return m;
+}
+function resumenWA(tm){ const cel = telCO(tm.cel); window.open(`https://wa.me/${cel}?text=${encodeURIComponent(textoResumen(tm))}`,'_blank'); }
+function imprimirActa(tm){
+  const s = resumen(tm);
+  const filas = s.hayM ? [...s.falt,...s.sobr,...s.sinContar.filter(r=>!r.teo)].sort((a,b)=>a.vdif-b.vdif) : s.filas;
+  $('acta').innerHTML = `<h1>${t('actaTitulo')}</h1>
+    <div><b>${esc(tm.cliente)}</b>${tm.nit?' · '+esc(tm.nit):''}${tm.dir?' · '+esc(tm.dir):''}</div>
+    <div>${t('fecha')}: ${fechaLarga(Date.now())} · ${t('hora')}: ${horaCO(Date.now())} (Colombia) · ${t('tipo')}: ${t(tm.tipo||'total')}</div>
+    <div>${t('zonas').split('(')[0]}: ${esc((tm.zonas||[]).join(', '))}</div>
+    <p><b>${t('refsContadas')}:</b> ${n0(s.contadas)} · <b>${t('unidades')}:</b> ${n0(s.unidades)} · <b>${t('lecturas')}:</b> ${n0(s.lecturas)}
+    ${s.hayM?`<br><b>${t('exactitud')}:</b> ${s.exact}% · <b>${t('faltantes')}:</b> ${s.falt.length} (${$$(s.vFalt)}) · <b>${t('sobrantes')}:</b> ${s.sobr.length} (${$$(s.vSobr)}) · <b>${t('neto')}:</b> ${$$(s.vFalt+s.vSobr)}`:''}</p>
+    <table class="tabla"><tr><th>Código</th><th>${t('descripcion')}</th>${s.hayM?`<th class="n">${t('enSistema')}</th>`:''}<th class="n">${t('contado')}</th>${s.hayM?`<th class="n">${t('diferencia')}</th><th class="n">${t('valorDif')}</th>`:''}</tr>
+    ${filas.map(r=>`<tr><td>${esc(r.cod)}</td><td>${esc(r.desc)}</td>${s.hayM?`<td class="n">${n0(r.teo)}</td>`:''}<td class="n">${n0(r.final)}</td>${s.hayM?`<td class="n">${r.dif>0?'+':''}${n0(r.dif)}</td><td class="n">${$$(r.vdif)}</td>`:''}</tr>`).join('')}</table>
+    ${tm.notas?`<p>${t('notas')}: ${esc(tm.notas)}</p>`:''}
+    <div class="firmas"><div>${t('firmaNeg')}<br>${esc(tm.contacto||'')}</div><div>${t('firmaCont')}<br>${esc(D.cfg.contador||'')} · ${esc(D.cfg.empresa||'')}</div></div>
+    <p style="margin-top:30px;font-size:10px">${esc(D.cfg.empresa||'Vibras Positivas HM')} · ${APP_URL}</p>`;
+  document.body.classList.add('imprimiendo');
+  setTimeout(()=>{ window.print(); setTimeout(()=>document.body.classList.remove('imprimiendo'),500); },100);
+}
+async function compartirConteo(tm){
+  const paq = {app:'toma-de-inventarios', v:1, toma:tm.id, cliente:tm.cliente, por:D.cfg.contador||'', fecha:Date.now(), conteos:tm.conteos};
+  const nombre = `conteo-${slug(tm.cliente)}-${slug(D.cfg.contador||'celular')}.json`;
+  const txt = JSON.stringify(paq);
+  try{
+    const f = new File([txt], nombre, {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:nombre}); return; }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  descargar(nombre, txt, 'application/json');
+}
+function unirConteo(tm, txt){
+  let p; try{ p = JSON.parse(txt); }catch(e){ toast(t('archivoMal')); return; }
+  if(p && p.app==='toma-de-inventarios-respaldo'){ toast(t('archivoMal')); return; }
+  if(!p || p.app!=='toma-de-inventarios' || !Array.isArray(p.conteos)){ toast(t('archivoMal')); return; }
+  const hacer = () => { const ids = new Set(tm.conteos.map(c=>c.id)); let n=0;
+    p.conteos.forEach(c=>{ if(c && c.id && !ids.has(c.id) && c.cod){ tm.conteos.push({id:c.id,cod:String(c.cod),desc:c.desc||'',cant:num(c.cant),zona:c.zona||'General',ronda:c.ronda===2?2:1,por:c.por||p.por||'',ts:c.ts||Date.now()}); if(c.zona && !tm.zonas.includes(c.zona)) tm.zonas.push(c.zona); n++; } });
+    guardar(); toast(`${t('unidOk')}: ${n0(n)} ${t('nuevas')}`); render(); };
+  if(p.toma && p.toma!==tm.id){ modal(`<h2>${esc(t('otraToma'))}</h2><p class="nota">${esc(p.cliente||'')} · ${esc(p.por||'')}</p><div class="acciones"><button class="btn" id="uSi">${t('unirConteo')}</button><button class="btn sec" onclick="cerrarModal()">${t('cancelar')}</button></div>`); $('uSi').onclick=()=>{ cerrarModal(); hacer(); }; }
+  else hacer();
+}
+
+/* =================== AJUSTES =================== */
+window.ajustes = () => {
+  const c = D.cfg;
+  modal(`<h2>${t('ajustesT')}</h2>
+    <label class="lb">${t('miNombre')}</label><input class="input" id="aNom" value="${esc(c.contador)}">
+    <label class="lb">${t('empresa')}</label><input class="input" id="aEmp" value="${esc(c.empresa)}">
+    <label class="lb">${t('waEmpresa')}</label><input class="input" id="aWa" inputmode="tel" value="${esc(c.wa)}">
+    <h3>${t('tarifas')}</h3>
+    <div class="grid2"><div><label class="lb">${t('tBase')}</label><input class="input" id="aBase" inputmode="numeric" value="${c.base||''}" placeholder="0"></div>
+    <div><label class="lb">${t('tHora')}</label><input class="input" id="aHora" inputmode="numeric" value="${c.hora||''}" placeholder="0"></div></div>
+    <label class="lb">${t('velocidad')}</label><input class="input" id="aVel" inputmode="numeric" value="${c.vel||600}">
+    <div class="acciones"><button class="btn" id="aOk">${t('guardar')}</button></div>
+    <h3>${t('respaldo')}</h3>
+    <div class="acciones" style="margin-top:6px"><button class="btn sec" id="aResp">${t('descargarResp')}</button><button class="btn sec" id="aRest">${t('restaurar')}</button></div>
+    <input type="file" id="fileResp" accept=".json,application/json" class="oculto">
+    <div class="acciones"><button class="btn wa" id="aRec">${t('recomendar')}</button><button class="btn rojo" id="aBorrar">${t('borrarTodo')}</button></div>
+    <p class="nota" style="text-align:center;margin-top:14px">${t('acerca')} · ${APP_URL.replace('https://','')}</p>`);
+  $('aOk').onclick = () => { Object.assign(c,{contador:$('aNom').value.trim(), empresa:$('aEmp').value.trim(), wa:$('aWa').value.trim(), base:num($('aBase').value), hora:num($('aHora').value), vel:num($('aVel').value)||600}); guardar(); cerrarModal(); toast(t('guardado')); render(); };
+  $('aResp').onclick = () => descargar(`respaldo-toma-inventarios-${hoyCO()}.json`, JSON.stringify({app:'toma-de-inventarios-respaldo',datos:D}), 'application/json');
+  $('aRest').onclick = () => $('fileResp').click();
+  $('fileResp').onchange = async e => { const f=e.target.files[0]; if(!f) return; try{ const p=JSON.parse(await f.text()); if(p.app!=='toma-de-inventarios-respaldo'||!p.datos||!Array.isArray(p.datos.tomas)) throw 0; D=p.datos; D.cfg=Object.assign({}, {empresa:'Vibras Positivas HM',wa:WA_HM,vel:600,porLectura:1,modo:'sumar'}, D.cfg); guardar(); cerrarModal(); toast(t('restaurado')); render(); }catch(_){ toast(t('archivoMal')); } };
+  $('aRec').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(t('servTitulo')+': '+t('fraseServ')+'\n'+APP_URL)}`,'_blank');
+  $('aBorrar').onclick = () => confirmar(t('borrarPreg'),()=>{ D.tomas=[]; D.activa=''; guardar(); render(); });
+};
+
+/* =================== EJEMPLO =================== */
+window.cargarEjemplo = () => {
+  const base = [['7702001041114','Super Arroz 500 g',120,2100],['7702001041121','Super Arroz 1000 g',96,4050],['7702011000017','Aceite vegetal 1000 ml',36,8900],['7702020000028','Azúcar blanca 1000 g',60,3900],
+    ['7702030000039','Leche entera bolsa 1100 ml',48,4300],['7702040000040','Café molido 250 g',40,7800],['7702050000051','Panela pulverizada 500 g',30,3100],['7702060000062','Lentejas 500 g',44,3600],
+    ['7702070000073','Atún en aceite 170 g',72,5200],['7702080000084','Galletas de soda x 9',54,4100],['7702090000095','Agua en botella 600 ml',96,1100],['7702100000107','Gaseosa 1,5 l',48,4200],
+    ['7702110000118','Papel higiénico x 4',30,5900],['7702120000129','Jabón de barra 300 g',40,3300],['7702130000130','Detergente en polvo 1000 g',24,8700],['7702140000141','Pasta spaghetti 500 g',50,2600],
+    ['7702150000152','Sal refinada 1000 g',36,1500],['7702160000163','Harina de maíz 1000 g',42,3200],['7702170000174','Chocolate de mesa 250 g',28,6100],['7702180000185','Avena en hojuelas 500 g',22,3800],
+    ['7702190000196','Fríjol rojo 500 g',34,5400],['7702200000208','Salsa de tomate 400 g',26,4700],['7702210000219','Mayonesa 400 g',18,6900],['7702220000220','Crema dental 100 ml',30,4800]];
+  const ahora = Date.now();
+  const tm = {id:uid(), cliente:'Minimercado La Esquina '+t('ejemplo'), nit:'900.000.000-1', dir:'Caucasia, Antioquia', contacto:'Dueño del negocio', cel:'', tipo:'total', ciego:false,
+    zonas:['Bodega','Góndolas','Mostrador'], notas:'', estado:'abierta', creada:ahora-3*3600e3, demo:true,
+    maestro: base.map(([cod,desc,teo,costo])=>({cod,desc,teo,costo})), conteos:[]};
+  const difs = {'7702001041114':-6,'7702011000017':-2,'7702070000073':-5,'7702100000107':3,'7702170000174':-1,'7702120000129':2,'7702210000219':-3};
+  base.forEach(([cod,desc,teo],i)=>{
+    if(i===22 || i===23) return; // dos sin contar
+    const total = teo + (difs[cod]||0);
+    const a = Math.round(total*0.7), b = total-a;
+    tm.conteos.push({id:uid(),cod,desc,cant:a,zona:'Bodega',ronda:1,por:'Contador 1',ts:ahora-(120-i*3)*60e3});
+    if(b) tm.conteos.push({id:uid(),cod,desc,cant:b,zona:i%2?'Góndolas':'Mostrador',ronda:1,por:'Contador 2',ts:ahora-(90-i*2)*60e3});
+  });
+  tm.conteos.push({id:uid(),cod:'7709990000011',desc:'Velas x 6',cant:12,zona:'Bodega',ronda:1,por:'Contador 2',ts:ahora-30*60e3});
+  D.tomas = D.tomas.filter(x=>!x.demo); D.tomas.push(tm); D.activa = tm.id; guardar();
+  toast(t('ejemploOk')); FILTRO='todos'; irA('resultados');
+};
+
+/* =================== ARRANQUE =================== */
+function textos(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  $('btnIdioma').textContent = LANG==='es'?'EN':'ES';
+}
+$('btnIdioma').onclick = () => { LANG = LANG==='es'?'en':'es'; localStorage.setItem('ti-lang',LANG); textos(); render(); reloj(); };
+$('btnAjustes').onclick = () => ajustes();
+$('btnActualizar').onclick = async () => { foto($('heroFoto'),'img/hero.jpg?'+Date.now()); try{ const r=await navigator.serviceWorker?.getRegistration(); r&&r.update(); }catch(e){} render(); reloj(); toast(t('actualizado')); };
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>irA(b.dataset.v));
+let evInstalar=null;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); evInstalar=e; $('btnInstalar').classList.remove('oculto'); });
+$('btnInstalar').onclick = async () => { if(!evInstalar) return; evInstalar.prompt(); await evInstalar.userChoice; evInstalar=null; $('btnInstalar').classList.add('oculto'); };
+window.addEventListener('appinstalled', ()=>toast(t('instalada')));
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible'){ reloj(); pintarHoy(); } else pararCamara(); });
+
+(async function iniciar(){
+  textos(); reloj(); setInterval(reloj, 15000);
+  foto($('heroFoto'), 'img/hero.jpg');
+  try{ await abrirDB(); const g = await leerDB(); if(g && g.tomas) D = g; }
+  catch(e){ try{ const l=JSON.parse(localStorage.getItem('ti-datos')||'null'); if(l) D=l; }catch(_){} }
+  D.cfg = Object.assign({empresa:'Vibras Positivas HM', wa:WA_HM, contador:'', base:0, hora:0, vel:600, porLectura:1, modo:'sumar'}, D.cfg||{});
+  D.tomas.forEach(tm=>{ tm.conteos=tm.conteos||[]; tm.maestro=tm.maestro||[]; tm.zonas=tm.zonas&&tm.zonas.length?tm.zonas:['General']; });
+  if(D.activa && toma()) VISTA = new URLSearchParams(location.search).get('v') || 'contar';
+  irA(VISTA);
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
